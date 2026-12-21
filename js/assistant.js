@@ -23,10 +23,12 @@ function loadData(){
   if (!window.AINC_GLOSSAIRE) jobs.push(need('js/data/glossaire.js'));
   if (!window.AINC_HISTOIRE) jobs.push(need('js/data/histoire.js'));
   if (!window.AINC_FORMATION) jobs.push(need('js/data/formation.js'));
+  if (!window.AINC_ACTEURS) jobs.push(need('js/data/acteurs.js'));
   return ready = Promise.all(jobs);
 }
 const G = () => window.AINC_GLOSSAIRE || [];
 const H = () => window.AINC_HISTOIRE || [];
+const A = () => window.AINC_ACTEURS || [];
 const MODS = () => (window.AINC_FORMATION?.niveaux || []).flatMap(n => n.modules.map(m => Object.assign({niv: n}, m)));
 function stories(){
   if (IN_APP()) return window.AINC.stories();
@@ -53,7 +55,8 @@ const mobile = () => matchMedia('(max-width:860px)').matches;
 
 /* ================= Le guide intégré ================= */
 const STOP = new Set('le la les un une des du de d l et ou en au aux a sur pour par avec dans que qui quoi quel quelle quels quelles ce ces cet cette c est sont etait mon ma mes ton ta tes son sa ses je j tu il elle on nous vous ils elles me m te t se s ne n pas plus moins tout tous toute toutes y as ai avez avait fait faire faisait peux peut pourrais pourriez veux voudrais aimerais dire dis donne donner montre montrer moi toi explique expliquer expliques comment pourquoi quand combien ou entendu parler parle parles une fois truc chose choses genre sorte mot terme definition definir signifie veut ca cela ceci bien tres vraiment simplement simple stp svp merci bonjour salut hello coucou the of and to is what who how ia ai intelligence artificielle'.split(' '));
-const AI_RE = /\b(ia|ai|i\.a|intelligence artificielle|artificial intelligence|chat ?gpt|gpt|openai|llm|gemini|claude|anthropic|mistral|le chat|copilot|llama|meta|deepseek|grok|midjourney|dall.?e|stable diffusion|sora|prompt|token|chatbot|agent|modele|algorithme|neurone|machine learning|apprentissage|deep learning|donnees|robot|automatis|generati|deepfake|nvidia|gpu|transformer|turing|alphago|deepmind|rag|mcp|api|benchmark|hallucin|ai act|alexa|siri|watson|elevenlabs|perplexity|runway|suno|hugging ?face|ollama|vision|reconnaissance)/;
+const AI_RE = /\b(ia|ai|i\.a|intelligence artificielle|artificial intelligence|chat ?gpt|gpt|openai|llms?|slm|gemini|gemma|claude|opus|sonnet|haiku|fable|anthropic|mistral|mixtral|le chat|copilot|llama|meta ai|deepseek|grok|xai|qwen|kimi|glm|minimax|midjourney|dall.?e|imagen|stable diffusion|flux|sora|veo|kling|runway|pika|luma|suno|udio|elevenlabs|whisper|perplexity|cursor|windsurf|lovable|replit|codex|notebooklm|apple intelligence|o[134]\b|prompt|token|chat ?bot|agent|agentique|agentic|modele|model|algorithme|neurone|neuronal|reseau de neurones|machine learning|apprentissage|deep learning|donnees d entrainement|entrainement|inference|parametres|fine.?tun|lora|quantif|embedding|vectoriel|robot|humanoide|robotaxi|waymo|automatis|generati|deepfake|nvidia|gpu|tpu|h100|blackwell|puce|data ?cent|transformer|turing|alphago|alphafold|deepmind|rag|mcp|api|benchmark|hallucin|ai act|alignement|agi|asi|superintelligence|singularite|alexa|siri|watson|hugging ?face|ollama|lm studio|n8n|zapier|vision par ordinateur|reconnaissance (faciale|vocale|d images)|assistant (vocal|ia|virtuel))/;
+const NEWS_RE = /(nouveaut|nouvelle|nouveau|sorti|sortie|annonc|lance|quoi de neuf|derni|recent|actu|par rapport|difference|differen|compar|\bvs\b|versus|mieux que|meilleur|version|mise a jour|update|prix|tarif|combien coute|disponible|benchmark|performances?|capacites|que vaut|avis sur)/;
 const SYN = {video:['video','videos','film','sora','veo'], image:['image','images','dessin','photo','illustration','midjourney','dall','diffusion'], voix:['voix','audio','parler','son','musique','chanson','vocal'], code:['code','coder','programmer','programmation','developpeur','logiciel','copilot'], echecs:['echecs','deep blue','jeu'], go:['go','alphago'], texte:['texte','ecrire','redaction','rediger','chatbot'], loi:['loi','regulation','ai act','reglement','juridique'], recherche:['science','biologie','proteine','alphafold','medecine'], chat:['discuter','discussion','conversation','chatbot','chat','bard','assistant']};
 function keywords(text){
   const w = norm(text).replace(/[^a-z0-9 .-]/g, ' ').split(/\s+/).filter(x => x.length > 1 && !STOP.has(x));
@@ -128,6 +131,104 @@ function defCard(g){
   return {text: `**${g.terme}** : ${g.def}`, btn: m ? [['module', m.id, `Apprendre : ${m.titre}`]] : []};
 }
 
+function findActeur(q){
+  const n = ' ' + norm(q).replace(/[^a-z0-9 .]/g, ' ').replace(/\s+/g, ' ') + ' ';
+  let hit = null, len = 0;
+  for (const a of A()) for (const al of [a.id, ...a.alias]) {
+    const na = norm(al).replace(/[^a-z0-9 .]/g, ' ').trim();
+    if (na.length > 1 && (n.includes(' ' + na + ' ') || n.includes(' ' + na + '.')) && na.length > len) { hit = a; len = na.length; }
+  }
+  return hit;
+}
+function findActeurs(q){
+  const n = ' ' + norm(q).replace(/[^a-z0-9 .]/g, ' ').replace(/\s+/g, ' ') + ' ', out = [];
+  for (const a of A()) {
+    let at = -1, al = '';
+    for (const x of [a.id, ...a.alias]) { const na = norm(x).replace(/[^a-z0-9 .]/g, ' ').trim(); const i = na.length > 1 ? Math.max(n.indexOf(' ' + na + ' '), n.indexOf(' ' + na + '.')) : -1; if (i >= 0 && na.length > al.length) { at = i; al = na; } }
+    if (at >= 0) out.push({a, at, al});
+  }
+  return out.sort((x, y) => x.at - y.at);
+}
+let vocabCache = null, vocabN = -1;
+function vocab(){                       // noms propres et versions vus dans les titres de l'actu IA
+  const list = stories();
+  if (vocabCache && vocabN === list.length) return vocabCache;
+  vocabCache = new Set(); vocabN = list.length;
+  for (const s of list) for (const w of String(s.title).split(/[\s,;:!?«»"()’']+/)) if (w.length > 2 && (/^[A-Z]/.test(w) || /\d/.test(w)) && /[a-z]/i.test(w)) vocabCache.add(norm(w).replace(/[^a-z0-9.-]/g, ''));
+  ['le','la','les','un','une','des','the','and','for','how','why','what','new','avec','pour','dans','sur','comment','pourquoi'].forEach(w => vocabCache.delete(w));
+  return vocabCache;
+}
+function subjectOf(q, act){
+  const STOPW = /^(de|du|des|le|la|les|l|au|aux|et|ou|en|un|une|par|sur|avec|depuis|version|versions|modele|model|nouveau|nouvelle|le|chez|entre)$/i;
+  const toks = q.replace(/[?!«»"()]/g, ' ').split(/\s+/).map(t => t.replace(/^[ldLD][’']/, '')).filter(Boolean);
+  for (let i = 0; i < toks.length; i++) {
+    const t = toks[i];
+    if (!/\d/.test(t) || /^(19|20)\d\d$/.test(t)) continue;
+    const prev = toks[i - 1];
+    if (/^\d+([.,]\d+)*$/.test(t)) { if (prev && !STOPW.test(norm(prev))) return `${prev} ${t.replace(',', '.')}`; continue; }
+    return prev && /^[A-ZÀ-Þ]/.test(prev) && !STOPW.test(norm(prev)) ? `${prev} ${t}` : t;   // « Kimi K2 », « GPT-5 »
+  }
+  if (act) { const f = findActeurs(q)[0]; return f ? f.al : act.nom.replace(/\s*\(.*\)/, ''); }
+  return keywords(q).filter(k => !/^\d/.test(k)).slice(0, 3).join(' ');
+}
+function news(q, act, max = 4){
+  const keys = keywords(q).filter(k => k.length > 2 || /\d/.test(k));
+  const named = norm(subjectOf(q, act)).split(/\s+/).filter(w => w.length > 1 && !/^[\d.]+$/.test(w));
+  const acts = findActeurs(q).map(x => x.al);
+  // priorité au nom exact demandé (« opus »), sinon les IA citées, sinon les mots de la question
+  const must = named.length && named.some(w => stories().some(s => norm(s.title + ' ' + String(s.text || '').slice(0, 700)).includes(w))) ? named : acts.length ? acts : act ? [act.id, ...act.alias].map(x => norm(x)) : keys.filter(k => !/^\d/.test(k));
+  const vers = (q.match(/\d+(?:[.,]\d+)+|\b\d+\b/g) || []).map(v => v.replace(',', '.'));
+  const out = [];
+  for (const s of stories()) {
+    const hay = ' ' + norm(`${s.title} ${String(s.text || '').slice(0, 700)}`) + ' ';
+    if (!must.some(k => k.length > 1 && hay.includes(k.length < 4 ? ' ' + k + ' ' : k))) continue;
+    const exact = norm(subjectOf(q, act)), t = ' ' + norm(s.title) + ' ';
+    let sc = score(`${s.title} ${String(s.text || '').slice(0, 700)}`, keys) + (vers.some(v => hay.includes(v)) ? 3 : 0) + ({majeur: 1.5, important: .8}[s.level] || 0)
+      + (exact.length > 2 && hay.includes(exact) ? 6 : 0) + (must.some(k => t.includes(k)) ? 3 : 0);
+    sc += Math.max(0, 2 - (Date.now() - (s.date || 0)) / 864e5 / 3);    // plus récent = mieux
+    out.push({s, sc});
+  }
+  return out.sort((a, b) => b.sc - a.sc).slice(0, max).map(x => x.s);
+}
+function isAI(n){
+  if (AI_RE.test(n) || findActeur(n) || findTerm(n)) return true;
+  const v = vocab();
+  return keywords(n).some(k => k.length > 2 && v.has(k));
+}
+const gnews = q => `https://news.google.com/search?q=${encodeURIComponent(q)}&hl=fr&gl=FR&ceid=FR:fr`;
+function agoTxt(t){ const d = Math.round((Date.now() - t) / 864e5); return !t ? '' : d < 1 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} jours`; }
+
+/* Réponse « actualité / produit » : fiche de l'IA + articles récents du site, sans rien inventer. */
+function newsAnswer(q, act){
+  const subj = subjectOf(q, act), arts = news(q, act);
+  const vers = /\d/.test(subj);
+  const all = findActeurs(q).map(x => x.a).filter((x, i, arr) => arr.indexOf(x) === i).slice(0, 2);
+  const fiches = all.length ? all : act ? [act] : [];
+  let text = fiches.map(a => `**${a.nom}** : ${a.def}`).join('\n\n') + (fiches.length ? '\n\n' : '');
+  if (fiches.length > 1) text += "Pour choisir entre plusieurs IA, le plus fiable reste de les tester sur tes propres demandes (voir le module « Choisir le bon outil »).\n\n";
+  if (arts.length) {
+    text += `Dans l'actualité récente du site${vers ? ` sur **${subj}**` : ''} :`;
+    // les phrases des articles qui parlent vraiment du sujet, citées mot pour mot
+    const ns = norm(subj), words = ns.split(/\s+/).filter(w => w.length > 1);
+    const quotes = [];
+    for (const a of arts.slice(0, 3)) {
+      const ss = sentences(a.text), hit = ss.find(x => norm(x).includes(ns)) || ss.find(x => words.every(w => norm(x).includes(w))) || (quotes.length ? null : ss[0]);
+      if (hit && quotes.length < 2) quotes.push(`« ${hit.length > 280 ? hit.slice(0, 277) + '…' : hit} » (${a.source}, ${agoTxt(a.date)})`);
+    }
+    if (quotes.length) text += '\n\n' + quotes.join('\n\n');
+  } else {
+    text += `Je n'ai pas trouvé d'article sur **${subj}** dans l'actualité chargée sur le site (les derniers jours).${vers ? ' Si cette version vient de sortir ou n’est pas encore annoncée, la recherche ci-dessous te le dira.' : ''}`;
+  }
+  const btn = [['filq', subj, `Toute l'actu « ${subj} »`], ['lien', gnews(subj), 'Chercher sur Google Actualités']];
+  if (act?.histoire) btn.push(['histoire', act.histoire, 'Dans la chronologie']);
+  if (act?.module) { const m = MODS().find(x => x.id === act.module); if (m) btn.push(['module', m.id, `Apprendre : ${m.titre}`]); }
+  return {
+    text, btn,
+    res: arts.map(s => ({kind: 'article', id: s.id, titre: s.title, sous: `${s.source} · ${agoTxt(s.date)}`})),
+    note: cfg().aiEndpoint ? '' : 'Le guide intégré cite l’actualité sans la réécrire. Pour un comparatif rédigé, l’IA connectée peut être activée par le propriétaire du site.',
+  };
+}
+
 /* Réponse du guide intégré : {text, btn:[[kind,id,label]], res:[résultats]} */
 function guide(q, ctx){
   const n = norm(q).trim(), nn = ' ' + n.replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ') + ' ';
@@ -161,8 +262,12 @@ function guide(q, ctx){
 
   // 2. définition
   const defAsk = /(c est quoi|qu est ce que?|qu est ce qu|ca veut dire|que veut dire|que signifie|signification|definition|definis|defini|explique(z)?( moi)?|c est qui|qui est|kesako)/.test(n);
-  const g = findTerm(n);
+  const g = findTerm(n), act = findActeur(n);
+  const newsAsk = NEWS_RE.test(n) || /[a-z]\s?-?\d+([.,]\d+)?\b/.test(n.replace(/\b(19|20)\d\d\b/g, ''));
+  // 2 bis. une IA, un modèle, une entreprise, ou une question d'actualité
+  if (act && (newsAsk || defAsk || n.split(' ').length <= 6) && !(g && defAsk && !newsAsk && norm(g.terme).length > 3 && n.includes(norm(g.terme).split(' ')[0]))) return newsAnswer(q, act);
   if (g && (defAsk || n.split(' ').length <= 4)) return defCard(g);
+  if (newsAsk && isAI(n) && !HELP.some(h => h.re.test(n))) return newsAnswer(q, null);
 
   // 3. aide sur le site
   for (const h of HELP) if (h.re.test(n) && !(g && defAsk)) {
@@ -179,12 +284,12 @@ function guide(q, ctx){
 
   // 5. recherche dans tout le site
   const res = search(q);
-  const aiish = AI_RE.test(n) || g || res.some(r => r.s >= 3);
-  if (!aiish) return {text: "Je réponds uniquement aux questions sur l'intelligence artificielle et sur AI News Center. Essaie par exemple : « C'est quoi un agent IA ? », « Quand est sorti ChatGPT ? » ou « Une IA qui crée des vidéos ».", off: true};
+  const aiish = isAI(n) || res.some(r => r.s >= 3);
+  if (!aiish) return {text: "Je réponds uniquement aux questions sur l'intelligence artificielle et sur AI News Center. Si ta question concerne bien l'IA, ajoute le nom de l'outil, du modèle ou de l'entreprise. Exemples : « Quoi de neuf chez Claude ? », « C'est quoi un agent IA ? », « Une IA qui crée des vidéos ».", off: true};
   const generic = id => ['ia', 'genai'].includes(id);
   for (let k = res.length - 1; k >= 0; k--) if (res[k].kind === 'terme' && generic(res[k].id)) res.splice(k, 1);
   if (g && !generic(g.id) && !res.some(r => r.kind === 'terme' && r.id === g.id)) res.unshift({kind:'terme', id:g.id, titre:g.terme, sous:'Glossaire'});
-  if (!res.length) return {text: "Je n'ai rien trouvé de précis sur le site. Essaie avec un autre mot (nom de l'IA, de l'entreprise, ce qu'elle fait), ou explore la chronologie et la formation.", btn: [['vue','histoire','Chronologie'],['vue','formation','Formation']]};
+  if (!res.length) return newsAnswer(q, null);
   const heard = /entendu|parler|il y a une ia|une ia qui|un outil qui|truc qui|appli qui|logiciel qui|retrouve|cherche/.test(n);
   return {text: heard ? "Voici ce qui correspond le mieux à ta description. Touche un résultat pour y aller :" : 'Voici ce que j’ai trouvé sur le site :', res: res.slice(0, 5)};
 }
@@ -197,6 +302,8 @@ async function llm(history, ctx, q){
     messages: history.slice(-10).map(m => ({role: m.role, content: m.content.slice(0, 1800)})),
     context: ctx ? {type: ctx.type, titre: ctx.titre, extrait: String(ctx.texte || '').slice(0, 2500), source: ctx.source || ''} : {type: 'page', titre: document.title},
     candidats: cands.slice(0, 10),
+    articles: news(q, findActeur(q), 5).map(s => ({titre: s.title, source: s.source, date: s.date ? new Date(s.date).toISOString().slice(0, 10) : '', extrait: String(s.text || '').slice(0, 700), ref: `article:${s.id}`})),
+    aujourdhui: new Date().toISOString().slice(0, 10),
     niveau: window.AINC_LEARN?.niveau?.()?.nom || '',
   };
   const ctrl = new AbortController(), to = setTimeout(() => ctrl.abort(), 25000);
@@ -241,7 +348,7 @@ function md(t){
   return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)• /g, '$1<span class="bul">•</span> ').replace(/\n/g, '<br>');
 }
 function renderReply(r){
-  const ico = {article:'📰', histoire:'🕰️', module:'🎓', terme:'📖', vue:'➜', apropos:'ℹ️', histq:'🕰️', lien:'↗'};
+  const ico = {article:'📰', histoire:'🕰️', module:'🎓', terme:'📖', vue:'➜', apropos:'ℹ️', histq:'🕰️', lien:'↗', filq:'🔎'};
   let h = `<p>${md(r.text || '')}</p>`;
   if (r.res?.length) h += `<div class="as-res">${r.res.map(x => `<button class="as-hit" data-go="${x.kind}" data-id="${esc(x.id)}"><span class="as-ico" aria-hidden="true">${ico[x.kind]}</span><span><b>${esc(x.titre)}</b><small>${esc(x.sous || '')}</small></span></button>`).join('')}</div>`;
   if (r.btn?.length) h += `<div class="as-btns">${r.btn.map(([k, id, l]) => k === 'lien' ? `<a class="as-link" href="${esc(id)}" target="_blank" rel="noopener">${ico.lien} ${esc(l)}</a>` : `<button class="as-link" data-go="${k}" data-id="${esc(id)}">${ico[k] || '➜'} ${esc(l)}</button>`).join('')}</div>`;
@@ -285,7 +392,7 @@ async function send(text){
   await loadData();
   let reply, plain;
   const local = guide(text, ctxNow);
-  if (cfg().aiEndpoint && !local.off) {
+  if (cfg().aiEndpoint) {
     try {
       const raw = await llm(msgs.map(m => ({role: m.role, content: m.content})), ctxNow, text);
       const r = fromLLM(raw); reply = renderReply(r); plain = r.text;
@@ -338,6 +445,7 @@ function build(){
     else if ('ctxClear' in t.dataset) { ctxNow = null; drawCtx(); drawSugg(); }
     else if (t.dataset.say) send(t.dataset.say);
     else if (t.dataset.go === 'histq') { window.AINC_LEARN?.histSearch(t.dataset.id); go('vue', 'histoire'); }
+    else if (t.dataset.go === 'filq') { try { sessionStorage.setItem('ainc-filq', t.dataset.id); } catch {} window.AINC?.filSearch?.(t.dataset.id); go('vue', 'fil'); }
     else if (t.dataset.go) go(t.dataset.go, t.dataset.id);
   });
   root.querySelector('.as-form').addEventListener('submit', e => { e.preventDefault(); const v = input.value; input.value = ''; autosize(); send(v); });

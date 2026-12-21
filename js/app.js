@@ -561,7 +561,9 @@ function context(){
   const s = stories.find(x => x.id === openId) || favs[openId]; if (!s) return null;
   return {type:'article', id:s.id, titre:s.title, texte:s.text, source:s.source, link:s.link, level:s.level, cover:s.cover.length};
 }
-window.AINC = {stories: () => stories, openStory, render, context, THEMES, THEME};
+function filSearch(q){ fil = {theme:'all', type:'all', level:'all', sort:'pertinence', lang:'all', q: String(q || '')}; try { sessionStorage.removeItem('ainc-filq'); } catch {} }
+try { const fq = sessionStorage.getItem('ainc-filq'); if (fq) filSearch(fq); } catch {}
+window.AINC = {stories: () => stories, openStory, render, context, filSearch, THEMES, THEME};
 
 /* ================= Démarrage ================= */
 stories = load(LS.items, []);
