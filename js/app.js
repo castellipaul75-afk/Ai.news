@@ -186,6 +186,8 @@ async function refresh(){
     setStatus('Les sources ne répondent pas. Vérifie ta connexion puis touche Actualiser.', true);
   }
   loading = false; document.querySelectorAll('#refresh,#refreshTop').forEach(b => b.disabled = false);
+  if (pendingOpen) { const id = pendingOpen; pendingOpen = null; if (stories.some(x => x.id === id)) { render(); openStory(id); return; } }
+  if (window.AINC_VIEWS?.[route().name]) { updateSide(); return; }
   render();
 }
 function setStatus(t, warn){ const s = $('#status'); s.textContent = t; s.classList.toggle('warn', !!warn); }
@@ -384,7 +386,7 @@ function viewMode(){
 let lastFocus = null;
 function openStory(id){
   const s = stories.find(x => x.id === id) || favs[id]; if (!s) return;
-  lastFocus = document.activeElement;
+  lastFocus = document.activeElement; openId = id;
   const r = recapOf(s.text, 260);
   const points = sentences(s.text).filter(x => !r.includes(x)).slice(0, 3).map(x => cut(x, 220));
   const canAI = 'Summarizer' in self && s.text.length > 300;
@@ -397,6 +399,8 @@ function openStory(id){
       ${r ? `<section class="d-block"><h3>Récap express</h3><blockquote>${esc(r)}</blockquote><p class="hint">Extrait mot pour mot de ${esc(s.source)}.</p></section>` :
             `<section class="d-block"><h3>Récap express</h3><p style="margin:0">Cette source ne publie pas de résumé. Ouvre l'article pour le lire en entier.</p></section>`}
       ${points.length ? `<section class="d-block"><h3>Points clés</h3><ul>${points.map(p => `<li>${esc(p)}</li>`).join('')}</ul><p class="hint">Phrases reprises telles quelles de l'article.</p></section>` : ''}
+      <section class="d-block ask-ai"><h3>Une question sur cet article ?</h3><p style="margin:0 0 10px;color:var(--muted);font-size:14px">L'assistant explique un point, définit un mot ou te guide vers la formation.</p>
+        <div class="chips wrap"><button class="chip" data-ask-ai="Résume-moi cet article">Résume-le</button><button class="chip" data-ask-ai="Explique les mots difficiles">Les mots difficiles</button><button class="chip" data-ask-ai="Pourquoi c'est important ?">Pourquoi c'est important ?</button><button class="chip holo-chip" data-ask-ai="">✦ Poser ma question</button></div></section>
       ${canAI ? `<section class="d-block ai" id="aiBlock"><h3>Résumé par l'IA de ton navigateur</h3><p style="margin:0 0 10px;color:var(--muted);font-size:14px">Chrome peut résumer l'article sur ton appareil, sans rien envoyer. Ce résumé est reformulé : vérifie sur la source.</p><button class="btn holo small" data-ai="${s.id}">Résumer avec l'IA de Chrome</button></section>` : ''}
       ${s.cover.length > 1 ? `<section class="d-block cover"><h3>Couvert par ${s.cover.length} sources</h3>${s.cover.map(c => `<a href="${esc(c.link)}" target="_blank" rel="noopener"><span>${esc(c.source)}</span><svg><use href="#i-out"/></svg></a>`).join('')}</section>` : ''}
       <div class="actions">
@@ -408,7 +412,7 @@ function openStory(id){
   $('#drawer').hidden = false; document.body.style.overflow = 'hidden';
   $('#drawerPanel').scrollTop = 0; $('.d-close').focus();
 }
-function closeStory(){ $('#drawer').hidden = true; document.body.style.overflow = ''; lastFocus?.focus?.(); }
+function closeStory(){ openId = null; $('#drawer').hidden = true; document.body.style.overflow = ''; lastFocus?.focus?.(); }
 async function aiSummary(id){
   const s = stories.find(x => x.id === id) || favs[id], box = $('#aiBlock'); if (!s || !box) return;
   box.innerHTML = `<h3>Résumé par l'IA de ton navigateur</h3><p style="margin:0;color:var(--muted)">Préparation de l'IA de Chrome… La première fois, Chrome peut télécharger son modèle.</p>`;
@@ -424,29 +428,60 @@ async function aiSummary(id){
 
 /* ================= Navigation ================= */
 const TITLES = {une:'À la une', recap:'Récap express', fil:'Le fil', hebdo:'Récap hebdo', favoris:'Favoris', mode:'Ton mode'};
+const PLUS = ['recap', 'hebdo', 'favoris', 'mode'];       // vues rangées dans « Plus » sur mobile
+let openId = null, pendingOpen = null;
 function route(){
-  const [v, arg] = location.hash.replace('#', '').split('/');
+  const [v, arg, sub] = location.hash.replace('#', '').split('/').map(decodeURIComponent);
   if (v === 'theme' && THEME[arg]) return {name:'fil', theme:arg};
+  if (v === 'a' && arg) return {name:'une', open:arg};
+  if (window.AINC_VIEWS?.[v]) return {name:v, arg, sub};
   return {name: TITLES[v] ? v : 'une'};
+}
+function updateSide(){
+  const r = route();
+  $('#sideThemes').innerHTML = THEMES.map(t => `<a class="nav" data-theme-link="${t.id}" href="#theme/${t.id}" ${r.theme === t.id ? 'aria-current="page"' : ''}><span class="dot" style="background:${t.color}"></span>${t.label}<b class="count">${themeCount(t.id) || ''}</b></a>`).join('');
+  const nf = Object.keys(favs).length; $('#favCount').textContent = nf || '';
+  const xp = window.AINC_LEARN?.xp?.() || 0; $('#xpCount').textContent = xp ? `${xp} XP` : '';
 }
 function render(){
   const r = route(), m = MOOD[prefs.mood] || MOOD.curieux;
   document.body.dataset.density = m.density;
-  const title = r.theme ? THEME[r.theme].label : TITLES[r.name];
-  $('#viewTitle').textContent = title; document.title = `${title} | AI News Center`;
+  const X = window.AINC_VIEWS?.[r.name];
+  const title = r.theme ? THEME[r.theme].label : X ? X.title(r.arg, r.sub) : TITLES[r.name];
+  $('#viewTitle').textContent = X ? X.label : title; document.title = `${title} | AI News Center`;
+  document.body.dataset.view = r.name;
   const navOn = r.theme ? 'fil' : r.name;
-  document.querySelectorAll('.nav[data-view],.tab').forEach(a => a.dataset.view === navOn && (!r.theme || a.classList.contains('tab')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  $('#sideThemes').innerHTML = THEMES.map(t => `<a class="nav" data-theme-link="${t.id}" href="#theme/${t.id}" ${r.theme === t.id ? 'aria-current="page"' : ''}><span class="dot" style="background:${t.color}"></span>${t.label}<b class="count">${themeCount(t.id) || ''}</b></a>`).join('');
-  const nf = Object.keys(favs).length; $('#favCount').textContent = nf || '';
+  document.querySelectorAll('.nav[data-view],.tab').forEach(a => {
+    const on = a.dataset.view === navOn || (a.dataset.view === 'plus' && PLUS.includes(navOn));
+    on && (!r.theme || a.classList.contains('tab')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+  });
+  updateSide();
   $('#sideMode').textContent = `${m.icon} ${m.label}`; $('#pillMode').textContent = `${m.icon} Mode ${m.label}`;
-  view.innerHTML = r.name === 'une' ? viewUne() : r.name === 'recap' ? viewRecap() : r.name === 'fil' ? viewFil(r.theme) : r.name === 'favoris' ? viewFavoris() : r.name === 'hebdo' ? viewHebdo() : viewMode();
+  view.innerHTML = X ? X.render(r.arg, r.sub) : r.name === 'une' ? viewUne() : r.name === 'recap' ? viewRecap() : r.name === 'fil' ? viewFil(r.theme) : r.name === 'favoris' ? viewFavoris() : r.name === 'hebdo' ? viewHebdo() : viewMode();
+  X?.after?.(r.arg, r.sub);
   lastRoute = r.theme ? 'theme' : r.name;
+  if (r.open) {
+    history.replaceState(null, '', '#une');
+    if (stories.some(x => x.id === r.open) || favs[r.open]) openStory(r.open); else pendingOpen = r.open;
+  }
+}
+function plusSheet(){
+  lastFocus = document.activeElement;
+  const items = [['recap','i-recap','Récap express',"L'essentiel du jour en quelques lignes"],['hebdo','i-hebdo','Récap hebdo','Les sujets qui ont compté cette semaine'],['favoris','i-star','Favoris','Les articles que tu as gardés'],['mode','i-mode','Ton mode','Adapter le site à ton humeur']];
+  $('#drawerPanel').innerHTML = `<div class="d-body sheet" style="padding-top:26px">
+    <button class="d-close" data-close aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+    <h2 id="dTitle">Plus</h2>
+    <nav class="sheet-list">${items.map(([v, i, l, d]) => `<a href="#${v}" data-close><svg><use href="#${i}"/></svg><span><b>${l}</b><small>${d}</small></span></a>`).join('')}
+      <a href="./apropos.html"><svg><use href="#i-info"/></svg><span><b>À propos</b><small>Comment fonctionne AI News Center</small></span></a>
+      ${standalone() ? '' : `<button data-install><svg><use href="#i-install"/></svg><span><b>Installer l'application</b><small>Sur ton écran d'accueil</small></span></button>`}
+    </nav></div>`;
+  $('#drawer').hidden = false; document.body.style.overflow = 'hidden'; $('.d-close').focus();
 }
 let lastRoute = '';
 
 /* ================= Événements ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-fav],[data-open],[data-close],[data-act],[data-f],[data-mood],[data-idea],[data-lang],[data-len],[data-ai],[data-share]');
+  const t = e.target.closest('[data-fav],[data-open],[data-close],[data-act],[data-f],[data-mood],[data-idea],[data-lang],[data-len],[data-ai],[data-share],[data-ask-ai]');
   if (!t) return;
   if (t.dataset.fav) {
     e.stopPropagation(); const id = t.dataset.fav, s = stories.find(x => x.id === id) || favs[id];
@@ -456,6 +491,7 @@ document.addEventListener('click', e => {
     const y = scrollY; render(); scrollTo(0, y); return;
   }
   if ('close' in t.dataset) { closeStory(); return; }
+  if (t.dataset.askAi !== undefined) { const c = context(); window.AINC_ASSIST?.open(t.dataset.askAi, c); return; }
   if (t.dataset.open) { openStory(t.dataset.open); return; }
   if (t.dataset.ai) { aiSummary(t.dataset.ai); return; }
   if (t.dataset.share) { const s = stories.find(x => x.id === t.dataset.share) || favs[t.dataset.share]; navigator.share?.({title: s.title, url: s.link}).catch(() => {}); return; }
@@ -470,12 +506,13 @@ document.addEventListener('click', e => {
   if (t.dataset.idea) { const ta = $('#ask'); ta.value = t.dataset.idea; ta.dispatchEvent(new Event('input')); return; }
   const act = t.dataset.act;
   if (act === 'refresh') refresh();
+  if (act === 'plus') { e.preventDefault(); plusSheet(); }
   if (act === 'reset-fil') { fil = {theme:'all', type:'all', level:'all', sort:'pertinence', lang:'all', q:''}; if (location.hash.startsWith('#theme/')) location.hash = '#fil'; else render(); }
   if (act === 'apply') { prefs.ask = $('#ask').value.trim(); save(LS.prefs, prefs); location.hash = '#une'; }
   if (act === 'clear-ask') { prefs.ask = ''; save(LS.prefs, prefs); render(); }
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('#drawer').hidden) closeStory();
+  if (e.key === 'Escape' && !$('#drawer').hidden && !e.target.closest?.('.as-root')) closeStory();
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-open][role="button"]')) { e.preventDefault(); openStory(e.target.dataset.open); }
 });
 document.addEventListener('input', e => {
@@ -517,6 +554,14 @@ async function install(){
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-install]')) install(); });
 showInstall();
+
+/* ================= API partagée (assistant, formation, chronologie) ================= */
+function context(){
+  if (!openId) return null;
+  const s = stories.find(x => x.id === openId) || favs[openId]; if (!s) return null;
+  return {type:'article', id:s.id, titre:s.title, texte:s.text, source:s.source, link:s.link, level:s.level, cover:s.cover.length};
+}
+window.AINC = {stories: () => stories, openStory, render, context, THEMES, THEME};
 
 /* ================= Démarrage ================= */
 stories = load(LS.items, []);

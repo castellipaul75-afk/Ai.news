@@ -134,6 +134,7 @@ HEAD = """<!doctype html>
 """
 FOOT = """
 </div>
+<script src="../js/assistant.js"></script>
 </body>
 </html>
 """

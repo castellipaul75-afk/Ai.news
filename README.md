@@ -11,3 +11,9 @@ Site : https://castellipaul75-afk.github.io/Ai.news/
 - `sw.js`, `manifest.webmanifest` : installation sur PC et téléphone
 
 Chaque modification envoyée sur `main` est publiée automatiquement.
+
+## Apprendre et assistant IA
+
+- **Formation** (`#formation`) : 5 grades (Explorateur → Expert), 15 modules, leçons courtes, XP et quiz. Contenu dans `js/data/formation.js`.
+- **Chronologie** (`#histoire`) : 72 dates de l'IA depuis 1943, recherche par année, période, nom, thème. Contenu dans `js/data/histoire.js`.
+- **Assistant IA** (bouton « IA » sur toutes les pages) : guide intégré (glossaire `js/data/glossaire.js`, recherche, redirections). Pour brancher une vraie IA gratuite : voir `worker/README.md`, puis renseigner `aiEndpoint` dans `js/config.js`.
