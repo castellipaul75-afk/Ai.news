@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070505">
+<meta name="robots" content="noindex">
+<title>Écrire mon récap hebdo | AI News Center</title>
+<link rel="icon" href="./icons/favicon-64.png">
+<link rel="stylesheet" href="./css/app.css">
+</head>
+<body>
+<div class="page editor">
+  <header>
+    <a class="brand" href="./"><img src="./icons/logo-256.png" alt="" width="44" height="44"><span>AI News <em>Center</em></span></a>
+    <a class="btn" href="./#hebdo">Retour à l'appli</a>
+  </header>
+  <main>
+    <h1>Écrire mon récap</h1>
+    <p class="lede">Coche les sujets de la semaine, écris ton avis sous chacun, puis publie. Ton brouillon est enregistré sur cet appareil au fur et à mesure.</p>
+
+    <div class="field"><label for="title">Titre du récap</label><input type="text" id="title"></div>
+    <div class="field"><label for="intro">Accroche</label><textarea id="intro" placeholder="Une phrase qui donne envie de lire, par exemple : une semaine où les agents IA ont pris le pouvoir."></textarea></div>
+
+    <h2>Les sujets de la semaine</h2>
+    <p id="hint" style="color:var(--muted);margin-top:-4px"></p>
+    <div id="picks"></div>
+    <button class="btn" id="addFree" type="button">Ajouter un sujet hors appli</button>
+
+    <div class="sticky-actions">
+      <button class="btn holo" id="publish" type="button">Publier sur GitHub</button>
+      <button class="btn" id="copy" type="button">Copier le texte</button>
+      <button class="btn ghost" id="reset" type="button">Recommencer à zéro</button>
+    </div>
+    <p id="msg" role="status" style="color:var(--muted)"></p>
+    <details style="margin-top:20px;color:var(--muted)"><summary>Comment ça marche ?</summary>
+      <p>« Publier sur GitHub » ouvre ton dépôt avec le récap déjà rempli. Clique sur <strong>Commit changes</strong> (deux fois). Environ une minute plus tard, ta page est en ligne dans l'onglet Hebdo et sur Google. Pour corriger un récap déjà publié, ouvre le fichier dans le dossier <code>hebdo</code> sur GitHub et clique sur le crayon.</p>
+    </details>
+  </main>
+</div>
+<script>
+(() => {
+const REPO = 'castellipaul75-afk/Ai.news';
+const $ = s => document.querySelector(s);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+
+function isoWeek(d){ const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = t.getUTCFullYear(); return {y, w: Math.ceil(((t - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7)}; }
+const now = new Date(), wk = isoWeek(now);
+const slug = `${wk.y}-s${String(wk.w).padStart(2, '0')}`;
+const dayStr = d => d ? `${new Date(d).getDate()} ${MOIS[new Date(d).getMonth()]} ${new Date(d).getFullYear()}` : '';
+function extract(t){ if (!t) return ''; let out = ''; for (const s of t.split(/(?<=[.!?…])\s+(?=[A-ZÀ-ÖØ-Þ«"“(0-9])/)) { if ((out + ' ' + s).length > 220) break; out = (out + ' ' + s).trim(); } return out || t.slice(0, t.lastIndexOf(' ', 200)) + '…'; }
+
+const favs = Object.values(load('ainc2-favs', {}));
+const cache = load('ainc3-items', []);
+const weekAgo = Date.now() - 8 * 864e5;
+const cands = [...favs.sort((a, b) => b.date - a.date)];
+for (const s of cache.filter(s => s.level === 'majeur' && s.date > weekAgo)) if (!cands.some(c => c.id === s.id)) cands.push(s);
+
+const KEY = 'ainc-hebdo-' + slug;
+let draft = load(KEY, null) || {title: `Récap IA de la semaine ${wk.w}`, intro: '', picks: Object.fromEntries(favs.map(f => [f.id, {on: true, avis: ''}])), free: []};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(draft)); } catch {} };
+
+$('#title').value = draft.title; $('#intro').value = draft.intro;
+$('#hint').textContent = favs.length ? `${favs.length} favori${favs.length > 1 ? 's' : ''} déjà coché${favs.length > 1 ? 's' : ''}, plus les infos majeures du moment. Astuce : pendant la semaine, mets en favori ce que tu veux commenter.`
+  : "Aucun favori pour l'instant : voici les infos majeures du moment. Astuce : pendant la semaine, mets en ⭐ favori ce que tu veux commenter.";
+
+function render(){
+  $('#picks').innerHTML = cands.map(s => { const p = draft.picks[s.id] || {}; return `
+    <div class="pick ${p.on ? 'on' : ''}" data-id="${s.id}">
+      <input type="checkbox" id="c-${s.id}" ${p.on ? 'checked' : ''}>
+      <label for="c-${s.id}" class="pick-title">${esc(s.title)}</label>
+      <span class="pick-meta">${esc(s.source)}, ${dayStr(s.date)}</span>
+      <textarea placeholder="Ton avis : pourquoi c'est important, ce que ça change…" aria-label="Ton avis sur ${esc(s.title)}">${esc(p.avis || '')}</textarea>
+    </div>`; }).join('') + draft.free.map((f, i) => `
+    <div class="pick on" data-free="${i}">
+      <span></span><input type="text" placeholder="Titre du sujet" value="${esc(f.title)}" data-k="title" aria-label="Titre du sujet">
+      <span></span><input type="text" placeholder="Lien vers l'article (facultatif)" value="${esc(f.link)}" data-k="link" aria-label="Lien vers l'article">
+      <textarea placeholder="Ton avis…" data-k="avis" aria-label="Ton avis">${esc(f.avis)}</textarea>
+      <span></span><button class="btn ghost small" data-del="${i}" type="button">Retirer ce sujet</button>
+    </div>`).join('') || '<p class="empty">Aucun sujet pour le moment. Ouvre l\'appli pour charger les actus, ou ajoute un sujet hors appli.</p>';
+}
+render();
+
+document.addEventListener('input', e => {
+  if (e.target.id === 'title') draft.title = e.target.value;
+  else if (e.target.id === 'intro') draft.intro = e.target.value;
+  const pick = e.target.closest('.pick');
+  if (pick?.dataset.id) { const p = draft.picks[pick.dataset.id] ||= {on: false, avis: ''}; if (e.target.type === 'checkbox') { p.on = e.target.checked; pick.classList.toggle('on', p.on); if (p.on) pick.querySelector('textarea').focus(); } else p.avis = e.target.value; }
+  if (pick?.dataset.free != null && e.target.dataset.k) draft.free[pick.dataset.free][e.target.dataset.k] = e.target.value;
+  save();
+});
+document.addEventListener('click', e => { const d = e.target.closest('[data-del]'); if (d) { draft.free.splice(+d.dataset.del, 1); save(); render(); } });
+$('#addFree').onclick = () => { draft.free.push({title: '', link: '', avis: ''}); save(); render(); document.querySelector('[data-free]:last-of-type input')?.focus(); };
+$('#reset').onclick = () => { if (!confirm('Effacer ton brouillon de la semaine ?')) return; localStorage.removeItem(KEY); location.reload(); };
+
+const clean = s => String(s || '').replace(/\r/g, '').trim();
+function markdown(){
+  const chosen = cands.filter(s => draft.picks[s.id]?.on);
+  const parts = [`---\ntitre: ${clean(draft.title).replace(/\n/g, ' ')}\nsemaine: ${wk.y}-S${String(wk.w).padStart(2, '0')}\ndate: ${now.toISOString().slice(0, 10)}\nintro: ${clean(draft.intro).replace(/\n/g, ' ')}\n---\n`];
+  for (const s of chosen) {
+    const ex = extract(s.text);
+    parts.push(`## ${clean(s.title)}\n\n*${clean(s.source)}, ${dayStr(s.date)}* : [Lire l'article](${s.link})\n` + (ex ? `\n> ${ex}\n` : '') + (clean(draft.picks[s.id].avis) ? `\n${clean(draft.picks[s.id].avis)}\n` : ''));
+  }
+  for (const f of draft.free.filter(f => clean(f.title))) parts.push(`## ${clean(f.title)}\n` + (/^https?:\/\//.test(clean(f.link)) ? `\n[Lire l'article](${clean(f.link)})\n` : '') + (clean(f.avis) ? `\n${clean(f.avis)}\n` : ''));
+  return {md: parts.join('\n'), n: parts.length - 1, noAvis: chosen.filter(s => !clean(draft.picks[s.id].avis)).length};
+}
+function check(){
+  const r = markdown();
+  if (!r.n) { $('#msg').textContent = 'Coche au moins un sujet avant de publier.'; return null; }
+  if (r.noAvis && !confirm(`${r.noAvis} sujet${r.noAvis > 1 ? 's n\'ont' : ' n\'a'} pas encore ton avis. Publier quand même ?`)) return null;
+  return r;
+}
+$('#publish').onclick = () => {
+  const r = check(); if (!r) return;
+  const url = `https://github.com/${REPO}/new/main/hebdo?filename=${slug}.md&value=${encodeURIComponent(r.md)}`;
+  if (url.length > 7500) { navigator.clipboard?.writeText(r.md); $('#msg').textContent = "Ton récap est long : il a été copié. Sur GitHub, colle-le (Ctrl + V) dans la zone de texte, puis clique sur Commit changes."; window.open(`https://github.com/${REPO}/new/main/hebdo?filename=${slug}.md`, '_blank'); return; }
+  window.open(url, '_blank');
+  $('#msg').textContent = 'GitHub s’est ouvert avec ton récap. Clique sur Commit changes (deux fois). Ta page sera en ligne dans environ une minute.';
+};
+$('#copy').onclick = async () => { const r = check(); if (!r) return; try { await navigator.clipboard.writeText(r.md); $('#msg').textContent = 'Texte copié.'; } catch { $('#msg').textContent = 'La copie a échoué : ton navigateur la bloque.'; } };
+})();
+</script>
+</body>
+</html>

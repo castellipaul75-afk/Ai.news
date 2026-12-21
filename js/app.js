@@ -339,6 +339,25 @@ function viewFil(presetTheme){
   ${list.length ? `<div class="rows">${list.map(row).join('')}</div>` : emptyBox('Aucun article avec ces filtres', 'Retire un filtre pour élargir la recherche.', '<button class="btn holo" data-act="reset-fil">Retirer les filtres</button>')}`;
 }
 
+let hebdo = null;
+function loadHebdo(){
+  fetch('./hebdo/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : []).catch(() => [])
+    .then(list => { hebdo = Array.isArray(list) ? list : []; if (route().name === 'hebdo') render(); });
+}
+function viewHebdo(){
+  if (!hebdo) { loadHebdo(); return '<div class="skeleton" style="min-height:220px"></div>'; }
+  const author = `<p class="note">Tu es l'auteur ? <a href="./ecrire.html" style="text-decoration:underline">Écrire le récap de cette semaine</a>.</p>`;
+  if (!hebdo.length) return emptyBox('Le premier récap hebdo arrive bientôt', "Chaque semaine, les infos IA à retenir, choisies et commentées à la main.", '<a class="btn holo" href="./ecrire.html">Écrire le premier récap</a>');
+  const [last, ...older] = hebdo;
+  const when = i => i.date ? new Date(i.date + 'T12:00').toLocaleDateString('fr-FR', {day:'numeric', month:'long', year:'numeric'}) : i.week;
+  return `<article class="hebdo-lead">
+      <span class="meta">${esc(when(last))}, ${last.count} sujet${last.count > 1 ? 's' : ''}</span>
+      <h2>${esc(last.title)}</h2>${last.intro ? `<p>${esc(last.intro)}</p>` : ''}
+      <div class="actions"><a class="btn holo" href="./${esc(last.url)}">Lire le récap</a></div></article>
+    ${older.length ? `<div class="section-h"><h2>Les récaps précédents</h2></div><div class="rows">${older.map(i => `<a class="row" href="./${esc(i.url)}" style="grid-template-columns:1fr auto"><div><h3>${esc(i.title)}</h3>${i.intro ? `<p>${esc(i.intro)}</p>` : ''}<div class="meta"><span>${esc(when(i))}</span><span>${i.count} sujets</span></div></div></a>`).join('')}</div>` : ''}
+    ${author}`;
+}
+
 function viewFavoris(){
   const list = Object.values(favs).sort((a, b) => b.date - a.date);
   if (!list.length) return emptyBox('Aucun favori', "Touche l'étoile d'un article pour le garder ici, même après l'actualisation.", '<a class="btn holo" href="#une">Voir la une</a>');
@@ -356,6 +375,7 @@ function viewMode(){
     <div class="chips" style="margin-top:10px">${ideas.map(t => `<button class="chip" data-idea="${esc(t)}">${t}</button>`).join('')}</div>
     <p class="understood" id="understood">${bits.length ? "J'ai compris : " + esc(bits.join(' ; ')) + '.' : ''}</p>
     <div class="actions"><button class="btn holo" data-act="apply">Appliquer et voir la une</button><button class="btn ghost" data-act="clear-ask">Effacer la demande</button></div></section>
+  <section class="panel"><h2>Espace auteur</h2><p>Écris ton récap hebdo à partir de tes favoris de la semaine, puis publie-le en un clic.</p><a class="btn holo" href="./ecrire.html">Écrire mon récap</a></section>
   <section class="panel"><h2>Langue des sources</h2><p>Les articles restent dans leur langue d'origine.</p>
     <div class="chips">${[['all','Toutes'],['fr','Français en priorité'],['fr-only','Français uniquement']].map(([v, l]) => `<button class="chip" data-lang="${v}" aria-pressed="${prefs.lang === v}">${l}</button>`).join('')}</div></section>`;
 }
@@ -403,7 +423,7 @@ async function aiSummary(id){
 }
 
 /* ================= Navigation ================= */
-const TITLES = {une:'À la une', recap:'Récap express', fil:'Le fil', favoris:'Favoris', mode:'Ton mode'};
+const TITLES = {une:'À la une', recap:'Récap express', fil:'Le fil', hebdo:'Récap hebdo', favoris:'Favoris', mode:'Ton mode'};
 function route(){
   const [v, arg] = location.hash.replace('#', '').split('/');
   if (v === 'theme' && THEME[arg]) return {name:'fil', theme:arg};
@@ -419,7 +439,7 @@ function render(){
   $('#sideThemes').innerHTML = THEMES.map(t => `<a class="nav" data-theme-link="${t.id}" href="#theme/${t.id}" ${r.theme === t.id ? 'aria-current="page"' : ''}><span class="dot" style="background:${t.color}"></span>${t.label}<b class="count">${themeCount(t.id) || ''}</b></a>`).join('');
   const nf = Object.keys(favs).length; $('#favCount').textContent = nf || '';
   $('#sideMode').textContent = `${m.icon} ${m.label}`; $('#pillMode').textContent = `${m.icon} Mode ${m.label}`;
-  view.innerHTML = r.name === 'une' ? viewUne() : r.name === 'recap' ? viewRecap() : r.name === 'fil' ? viewFil(r.theme) : r.name === 'favoris' ? viewFavoris() : viewMode();
+  view.innerHTML = r.name === 'une' ? viewUne() : r.name === 'recap' ? viewRecap() : r.name === 'fil' ? viewFil(r.theme) : r.name === 'favoris' ? viewFavoris() : r.name === 'hebdo' ? viewHebdo() : viewMode();
   lastRoute = r.theme ? 'theme' : r.name;
 }
 let lastRoute = '';
