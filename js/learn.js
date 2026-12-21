@@ -12,23 +12,31 @@ const rerender = (keepScroll) => { const y = scrollY; window.AINC?.render(); if 
 /* ================= État de la formation ================= */
 const KEY = 'ainc-formation';
 const loadSt = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-let st = Object.assign({niveau:null, lecons:{}, quiz:{}, place:null}, loadSt());
+let st = Object.assign({niveau:null, lecons:{}, quiz:{}, exam:{}, place:null}, loadSt());
+st.exam = st.exam || {};
+// anciens quiz (4 questions) : un module validé le reste après l'ajout de questions
+for (const q of Object.values(st.quiz)) if (q.ok === undefined) q.ok = q.best >= 2;
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 
 const NIV = {}, MOD = {}, ORDER = [];
 F.niveaux.forEach((n, ni) => { n._i = ni; NIV[n.id] = n; n.modules.forEach((m, mi) => { m._niv = n; m._i = mi; MOD[m.id] = m; ORDER.push(m); }); });
 
-const XP_LECON = 10, XP_BONNE = 5, XP_MODULE = 20, XP_PALIER = 100;
+const XP_LECON = 10, XP_BONNE = 5, XP_MODULE = 20, XP_EXAM = 50, XP_PALIER = 100, EXAM_PAR_MODULE = 2, EXAM_SEUIL = .75;
 const lessonDone = (m, i) => !!st.lecons[m.id + ':' + i];
 const lessonsDone = m => m.lecons.filter((_, i) => lessonDone(m, i)).length;
 const best = m => st.quiz[m.id]?.best || 0;
-const passed = m => best(m) / m.quiz.length >= 0.5;
+const passed = m => !!st.quiz[m.id] && (st.quiz[m.id].ok || best(m) / m.quiz.length >= 0.5);
 const unlocked = m => m._i === 0 || passed(m._niv.modules[m._i - 1]);
 const modXP = m => XP_LECON * lessonsDone(m) + XP_BONNE * best(m) + (passed(m) ? XP_MODULE : 0);
 const modMax = m => XP_LECON * m.lecons.length + XP_BONNE * m.quiz.length + XP_MODULE;
-const xpTotal = () => ORDER.reduce((a, m) => a + modXP(m), 0);
-const nivPct = n => Math.round(100 * n.modules.reduce((a, m) => a + modXP(m), 0) / n.modules.reduce((a, m) => a + modMax(m), 0));
-const nivDone = n => n.modules.every(passed);
+const examLen = n => n.modules.length * EXAM_PAR_MODULE;
+const examOk = n => !!st.exam[n.id]?.ok;
+const examXP = n => XP_BONNE * (st.exam[n.id]?.best || 0) + (examOk(n) ? XP_EXAM : 0);
+const examMax = n => XP_BONNE * examLen(n) + XP_EXAM;
+const modsDone = n => n.modules.every(passed);
+const xpTotal = () => ORDER.reduce((a, m) => a + modXP(m), 0) + F.niveaux.reduce((a, n) => a + examXP(n), 0);
+const nivPct = n => Math.round(100 * (n.modules.reduce((a, m) => a + modXP(m), 0) + examXP(n)) / (n.modules.reduce((a, m) => a + modMax(m), 0) + examMax(n)));
+const nivDone = n => modsDone(n) && examOk(n);
 function status(m){ return passed(m) ? 'fini' : !unlocked(m) ? 'verrou' : lessonsDone(m) || st.quiz[m.id] ? 'encours' : 'nouveau'; }
 
 function nextStep(n){
@@ -39,6 +47,7 @@ function nextStep(n){
     if (!passed(m)) return {m, label:'Passer le quiz', href:`#formation/${m.id}/quiz`, what:`Quiz : ${m.titre}`};
   }
   const nx = F.niveaux[n._i + 1];
+  if (modsDone(n) && !examOk(n)) return {exam:true, label:"Passer l'examen", href:`#formation/examen-${n.id}`, what:`Examen final ${n.nom}`, sous:`${examLen(n)} questions sur tout le grade · badge ${n.icone} à la clé`};
   return nivDone(n) ? {fin:true, nx} : null;
 }
 
@@ -65,7 +74,9 @@ function confetti(){
 /* Met en valeur les mots du glossaire dans une leçon (première occurrence de chaque terme). */
 const GL_RE = (() => {
   const list = [];
-  G.forEach(g => [g.terme.replace(/\s*\(.*\)/, ''), ...(g.alias || [])].forEach(a => { if (a.length >= 3) list.push({a, id: g.id}); }));
+  // mots du glossaire qui sont aussi des mots courants : pas soulignés automatiquement
+  const SKIP = new Set(['attention', 'poids', 'invite', 'requête', 'évaluation', 'vecteur', 'vecteurs', 'réfléchir', 'model']);
+  G.forEach(g => [g.terme.replace(/\s*\(.*\)/, ''), ...(g.alias || [])].forEach(a => { if (a.length >= 3 && !SKIP.has(a.toLowerCase())) list.push({a, id: g.id}); }));
   list.sort((x, y) => y.a.length - x.a.length);
   return list;
 })();
@@ -103,7 +114,7 @@ function viewChoose(){
   return `<section class="learn-hero">
       <p class="kicker">Formation</p>
       <h2>Apprends l'IA à ton rythme, sans te noyer.</h2>
-      <p>Cinq grades, de la découverte à l'expertise. Chaque grade contient trois modules courts (environ 10 minutes), faits de petites leçons et d'un quiz. Tu gagnes de l'XP à chaque étape et tu peux changer de niveau quand tu veux.</p>
+      <p>Cinq grades, de la découverte à l'expertise. Chaque grade contient six modules d'environ un quart d'heure, faits de petites leçons, d'exemples concrets et d'un quiz, puis un examen final qui te donne le badge du grade. Tu gagnes de l'XP à chaque étape et tu peux changer de niveau quand tu veux.</p>
     </section>
     <h3 class="sub-h">Choisis ton point de départ</h3>
     <div class="grades">${F.niveaux.map(n => gradeCard(n, false)).join('')}</div>
@@ -120,7 +131,10 @@ function viewHome(){
   }).join('');
   const cta = ns?.fin
     ? `<div class="next done"><div><p class="kicker">Bravo !</p><h2>Grade ${esc(n.nom)} terminé ${n.icone}</h2><p>${ns.nx ? `Tu es prêt·e pour le grade suivant : <b>${esc(ns.nx.nom)}</b>.` : "Tu as terminé tout le parcours. Tu peux refaire les quiz pour viser le sans-faute."}</p></div>${ns.nx ? `<button class="btn holo" data-lv-niveau="${ns.nx.id}">Passer ${esc(ns.nx.nom)} ${ns.nx.icone}</button>` : ''}</div>`
-    : ns ? `<a class="next" href="${ns.href}"><div><p class="kicker">Prochaine étape</p><h2>${esc(ns.what)}</h2><p>${esc(ns.m.titre)} · ${ns.m.duree}</p></div><span class="btn holo">${ns.label}</span></a>` : '';
+    : ns ? `<a class="next" href="${ns.href}"><div><p class="kicker">Prochaine étape</p><h2>${esc(ns.what)}</h2><p>${ns.exam ? esc(ns.sous) : `${esc(ns.m.titre)} · ${ns.m.duree}`}</p></div><span class="btn holo">${ns.label}</span></a>` : '';
+  const ex = st.exam[n.id], exLock = !modsDone(n);
+  const examCard = `<${exLock ? 'div' : 'a'} class="mod exam ${examOk(n) ? 'fini' : exLock ? 'lock' : ''}" ${exLock ? 'aria-disabled="true"' : `href="#formation/examen-${n.id}"`}><span class="m-num">${examOk(n) ? n.icone : '★'}</span><div><b>Examen final ${esc(n.nom)}</b><p>${examLen(n)} questions tirées de tous les modules. Il faut ${Math.ceil(examLen(n) * EXAM_SEUIL)} bonnes réponses pour obtenir le badge.</p><span class="m-state ${examOk(n) ? 'ok' : exLock ? 'lock' : ''}">${examOk(n) ? `✓ Badge obtenu · ${ex.best}/${examLen(n)}` : exLock ? '🔒 Valide les 6 modules pour le débloquer' : ex ? `Meilleur score : ${ex.best}/${examLen(n)}` : 'Disponible'}</span></div><span class="m-time">10 min</span></${exLock ? 'div' : 'a'}>`;
+  const badges = `<div class="badges" aria-label="Badges de grade">${F.niveaux.map(x => `<span class="badge ${examOk(x) ? 'on' : ''}" title="${esc(x.nom)}${examOk(x) ? ' : badge obtenu' : ' : pas encore obtenu'}"><i aria-hidden="true">${x.icone}</i>${esc(x.nom)}</span>`).join('')}</div>`;
   return `<section class="learn-top">
       <div class="who">
         <span class="g-ico big" aria-hidden="true">${n.icone}</span>
@@ -132,12 +146,15 @@ function viewHome(){
     ${picker ? `<div class="grades compact">${F.niveaux.map(x => gradeCard(x, x.id === n.id)).join('')}</div><p class="note" style="margin:-4px 0 18px">Ta progression est gardée dans chaque grade : tu peux passer de l'un à l'autre sans rien perdre. <a class="link" href="#formation/test">Refaire le test de niveau</a></p>` : ''}
     ${cta}
     <h3 class="sub-h">Ton parcours ${esc(n.nom)} <small>${nivPct(n)} %</small></h3>
-    <div class="mods">${steps}</div>
+    <div class="mods">${steps}${examCard}</div>
+    <h3 class="sub-h">Tes badges <small>${F.niveaux.filter(examOk).length}/${F.niveaux.length}</small></h3>
+    ${badges}
     <details class="how"><summary>Comment ça marche ?</summary>
       <ul>
         <li><b>Une leçon = une idée.</b> Lis-la, puis touche « J'ai compris » : +${XP_LECON} XP.</li>
         <li><b>Un quiz de ${n.modules[0].quiz.length} questions</b> termine chaque module : +${XP_BONNE} XP par bonne réponse (ton meilleur score compte).</li>
         <li><b>Module validé</b> dès la moitié des bonnes réponses : +${XP_MODULE} XP et le module suivant se débloque.</li>
+        <li><b>Examen final</b> une fois les ${n.modules.length} modules validés : ${examLen(n)} questions, ${Math.round(EXAM_SEUIL * 100)} % de réussite pour gagner le badge du grade et +${XP_EXAM} XP.</li>
         <li><b>Un mot inconnu ?</b> Touche les mots soulignés, ou demande à l'assistant IA (bouton en bas à droite).</li>
       </ul>
     </details>`;
@@ -173,6 +190,7 @@ function viewLesson(m, i){
       <p class="kicker">Leçon ${i + 1} sur ${m.lecons.length}</p>
       <h2>${esc(l.titre)}</h2>
       <div class="lesson-text">${paras}</div>
+      ${l.exemple ? `<section class="exemple"><h3>Exemple concret</h3><div class="ex-cols"><div class="ex-av"><b>Demande vague</b><p>${esc(l.exemple.avant)}</p></div><div class="ex-ap"><b>Demande efficace</b><p>${esc(l.exemple.apres)}</p></div></div><p class="ex-why"><b>Pourquoi ça marche :</b> ${esc(l.exemple.pourquoi)}</p><button class="btn small" data-lv-copy="${esc(l.exemple.apres)}">Copier la demande efficace</button></section>` : ''}
       <aside class="enbref"><h3>En bref</h3><p>${esc(l.enBref)}</p></aside>
       ${l.essaie ? `<aside class="essaie"><h3>À essayer</h3><p>${esc(l.essaie)}</p></aside>` : ''}
       <div class="lesson-help">
@@ -241,8 +259,41 @@ function viewPlacement(){
     <p class="hint">Réponds honnêtement : « Je ne sais pas » est une très bonne réponse.</p></article>`;
 }
 
+let exam = null;  // {niv, qs:[questions], i, picks:[]}
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function viewExam(n){
+  const back = `<nav class="crumbs" aria-label="Fil d'Ariane"><a href="#formation">Formation</a><span>›</span><a href="#formation">${n.icone} ${esc(n.nom)}</a><span>›</span><b>Examen final</b></nav>`;
+  if (!modsDone(n)) return `${back}<div class="empty"><h2>🔒 Examen verrouillé</h2><p>Valide d'abord les ${n.modules.length} modules du grade ${esc(n.nom)}.</p><a class="btn holo" href="#formation">Voir mon parcours</a></div>`;
+  if (!exam || exam.niv !== n.id) exam = {niv: n.id, i: 0, picks: [], qs: n.modules.flatMap(m => shuffle([...m.quiz]).slice(0, EXAM_PAR_MODULE).map(q => Object.assign({mod: m.titre}, q)))};
+  const total = exam.qs.length, need = Math.ceil(total * EXAM_SEUIL);
+  if (exam.i >= total) {
+    const score = exam.picks.filter((p, k) => p === exam.qs[k].bonne).length, ok = score >= need;
+    const wrong = exam.qs.filter((q, k) => exam.picks[k] !== q.bonne);
+    const nx = F.niveaux[n._i + 1];
+    return `${back}<article class="lesson quiz-end ${ok ? 'win' : ''}"><p class="kicker">Examen final ${esc(n.nom)}</p>
+      <h2>${ok ? `Badge ${esc(n.nom)} obtenu ! ${n.icone}` : 'Pas encore, mais tu y es presque 💪'}</h2>
+      <p class="score"><b>${score}</b>/${total} bonnes réponses</p>
+      <p>${ok ? (exam.gain ? `Tu gagnes <b>+${exam.gain} XP</b>.` : 'Ton meilleur score est conservé.') : `Il faut ${need} bonnes réponses. Revois les modules indiqués ci-dessous, puis retente : les questions changent à chaque fois.`}</p>
+      ${wrong.length ? `<section class="d-block"><h3>À revoir</h3><ul>${wrong.map(q => `<li><b>${esc(q.q)}</b><br>${esc(q.choix[q.bonne])}. ${esc(q.explication)} <span class="hint">(module « ${esc(q.mod)} »)</span></li>`).join('')}</ul></section>` : ''}
+      <div class="lesson-nav"><button class="btn" data-lv-exam-restart>Nouvel examen</button>${ok && nx ? `<button class="btn holo" data-lv-niveau="${nx.id}">Passer au grade ${esc(nx.nom)} ${nx.icone}</button>` : `<a class="btn holo" href="#formation">Voir mon parcours</a>`}</div></article>`;
+  }
+  const q = exam.qs[exam.i], pick = exam.picks[exam.i], answered = pick !== undefined;
+  return `${back}<article class="lesson">
+    <p class="kicker">Examen final ${esc(n.nom)} · ${need} bonnes réponses sur ${total} pour le badge</p>
+    <div class="q-prog"><span>Question ${exam.i + 1} sur ${total}</span><div class="xp-track small"><i style="width:${100 * exam.i / total}%"></i></div></div>
+    <h2 class="q-title">${esc(q.q)}</h2>
+    <div class="answers" role="group" aria-label="Réponses">${q.choix.map((c, k) => {
+      const cls = !answered ? '' : k === q.bonne ? 'right' : k === pick ? 'wrong' : 'dim';
+      return `<button class="answer ${cls}" data-lv-exam-pick="${k}" ${answered ? 'disabled' : ''}><span>${'ABCD'[k]}</span>${esc(c)}</button>`;
+    }).join('')}</div>
+    ${answered ? `<div class="feedback ${pick === q.bonne ? 'ok' : 'ko'}" role="status"><b>${pick === q.bonne ? 'Bonne réponse !' : 'Pas tout à fait.'}</b> ${esc(q.explication)}</div>
+      <div class="lesson-nav"><span class="hint">Module : ${esc(q.mod)}</span><button class="btn holo" data-lv-exam-next>${exam.i + 1 < total ? 'Question suivante →' : 'Voir mon résultat'}</button></div>` : ''}
+  </article>`;
+}
+
 function renderFormation(arg, sub){
   if (arg === 'test') return viewPlacement();
+  if (arg && arg.startsWith('examen-') && NIV[arg.slice(7)]) return viewExam(NIV[arg.slice(7)]);
   const m = MOD[arg];
   if (m) {
     if (sub === 'quiz') return viewQuiz(m);
@@ -253,6 +304,7 @@ function renderFormation(arg, sub){
 }
 function titleFormation(arg, sub){
   if (arg === 'test') return 'Test de niveau';
+  if (arg && arg.startsWith('examen-') && NIV[arg.slice(7)]) return `Examen final ${NIV[arg.slice(7)].nom}`;
   const m = MOD[arg]; if (!m) return 'Formation';
   const i = parseInt(sub, 10) - 1;
   return sub === 'quiz' ? `Quiz : ${m.titre}` : m.lecons[i] ? m.lecons[i].titre : m.titre;
@@ -343,7 +395,7 @@ function afterHistoire(arg){
 
 /* ================= Événements ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-lv-niveau],[data-lv-change],[data-lv-change-open],[data-lv-done],[data-lv-pick],[data-lv-next],[data-lv-restart],[data-lv-place],[data-lv-ask],[data-term],[data-hi-f],[data-hi-reset],[data-hi-ask]');
+  const t = e.target.closest('[data-lv-niveau],[data-lv-change],[data-lv-change-open],[data-lv-done],[data-lv-pick],[data-lv-next],[data-lv-restart],[data-lv-exam-pick],[data-lv-exam-next],[data-lv-exam-restart],[data-lv-copy],[data-lv-place],[data-lv-ask],[data-term],[data-hi-f],[data-hi-reset],[data-hi-ask]');
   if (!t) return;
   const d = t.dataset;
   if (d.lvNiveau) { st.niveau = d.lvNiveau; picker = false; place = null; persist(); if (location.hash !== '#formation') location.hash = '#formation'; else rerender(); scrollTo(0, 0); return; }
@@ -363,7 +415,7 @@ document.addEventListener('click', e => {
       const score = quiz.picks.filter((p, k) => p === m.quiz[k].bonne).length;
       const before = modXP(m), wasPassed = passed(m);
       const prev = st.quiz[m.id] || {best: 0, tries: 0};
-      st.quiz[m.id] = {best: Math.max(prev.best, score), last: score, tries: (prev.tries || 0) + 1};
+      st.quiz[m.id] = {best: Math.max(prev.best, score), last: score, tries: (prev.tries || 0) + 1, ok: !!prev.ok || score / m.quiz.length >= .5};
       persist();
       quiz.gain = modXP(m) - before;
       if (quiz.gain > 0) toast(`+${quiz.gain} XP`);
@@ -372,6 +424,22 @@ document.addEventListener('click', e => {
     rerender(); scrollTo(0, 0); return;
   }
   if ('lvRestart' in d) { quiz = null; rerender(); scrollTo(0, 0); return; }
+  if (d.lvExamPick !== undefined && exam) { exam.picks[exam.i] = +d.lvExamPick; rerender(true); return; }
+  if ('lvExamNext' in d && exam) {
+    exam.i++;
+    if (exam.i >= exam.qs.length) {
+      const n = NIV[exam.niv], score = exam.picks.filter((p, k) => p === exam.qs[k].bonne).length;
+      const before = examXP(n), was = examOk(n), prev = st.exam[n.id] || {best: 0, tries: 0};
+      st.exam[n.id] = {best: Math.max(prev.best, score), last: score, tries: (prev.tries || 0) + 1, ok: was || score >= Math.ceil(exam.qs.length * EXAM_SEUIL)};
+      persist();
+      exam.gain = examXP(n) - before;
+      if (exam.gain > 0) toast(`+${exam.gain} XP`);
+      if (!was && examOk(n)) { confetti(); setTimeout(() => toast(`Badge ${n.nom} ${n.icone}`), 900); }
+    }
+    rerender(); scrollTo(0, 0); return;
+  }
+  if ('lvExamRestart' in d) { exam = null; rerender(); scrollTo(0, 0); return; }
+  if (d.lvCopy) { navigator.clipboard?.writeText(d.lvCopy).then(() => toast('Copié ✓'), () => {}); return; }
   if (d.lvPlace !== undefined) { place.pts[place.i] = F.placement[place.i].points[+d.lvPlace]; place.i++; rerender(); return; }
   if (d.lvAsk) { const c = context(); assist()?.open(c && c.type === 'lecon' ? 'Explique-moi cette leçon plus simplement' : '', c); return; }
   if (d.term) { e.preventDefault(); assist()?.define(d.term); return; }

@@ -567,3 +567,24 @@ a.mod:hover{box-shadow:inset 0 0 0 1px #4a3536}
 body[data-view="formation"] .main-head .status,body[data-view="histoire"] .main-head .status,
 body[data-view="formation"] #refresh,body[data-view="histoire"] #refresh,
 body[data-view="formation"] #refreshTop,body[data-view="histoire"] #refreshTop{display:none}
+
+/* formation : exemples, examen, badges */
+.exemple{margin:6px 0 14px;padding:16px 18px;border-radius:var(--r-md);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.exemple h3{margin:0 0 10px;font-size:13px;color:var(--muted)}
+.ex-cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ex-av,.ex-ap{padding:12px 14px;border-radius:12px;font-size:14.5px;line-height:1.5}
+.ex-av{background:#1a1112;box-shadow:inset 0 0 0 1px #3a2526}
+.ex-av b{color:#ff8a80}
+.ex-ap{background:#121522;box-shadow:inset 0 0 0 1px #2c3550}
+.ex-ap b{color:var(--ice)}
+.ex-av b,.ex-ap b{display:block;margin-bottom:4px;font-size:12.5px}
+.ex-av p,.ex-ap p{margin:0}
+.ex-why{margin:12px 0;font-size:14.5px;color:#d4c9ca}
+.mod.exam{background:linear-gradient(120deg,#1f0c0e,var(--panel) 70%);box-shadow:inset 0 0 0 1px #5a1a1e}
+.mod.exam .m-num{background:var(--red);color:#fff;box-shadow:none}
+.mod.exam.fini .m-num{background:var(--holo);font-size:18px}
+.badges{display:flex;flex-wrap:wrap;gap:10px}
+.badge{display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:999px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);color:var(--muted);font-size:13.5px;font-weight:600;filter:grayscale(1);opacity:.55}
+.badge i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--panel-2);font-style:normal;font-size:17px}
+.badge.on{filter:none;opacity:1;color:var(--bone);background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--holo) border-box;border:2px solid transparent;box-shadow:none}
+@media (max-width:860px){ .ex-cols{grid-template-columns:1fr} }
