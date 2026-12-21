@@ -588,3 +588,23 @@ body[data-view="formation"] #refreshTop,body[data-view="histoire"] #refreshTop{d
 .badge i{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--panel-2);font-style:normal;font-size:17px}
 .badge.on{filter:none;opacity:1;color:var(--bone);background:linear-gradient(var(--panel),var(--panel)) padding-box,var(--holo) border-box;border:2px solid transparent;box-shadow:none}
 @media (max-width:860px){ .ex-cols{grid-template-columns:1fr} }
+/* formation : défis pratiques */
+.mission{margin:6px 0 16px;padding:16px 18px;border-radius:var(--r-md);background:linear-gradient(120deg,#1a0f1a,var(--panel) 70%);box-shadow:inset 3px 0 0 var(--lilac),inset 0 0 0 1px var(--line)}
+.mission h3{margin:0 0 6px;font-size:13px;color:var(--muted)}
+.mission p{margin:0 0 8px;font-size:16.5px;line-height:1.5}.mission p.hint{margin:0;font-size:13.5px}
+.defi-lab{display:block;margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+.defi-in{width:100%;box-sizing:border-box;min-height:150px;padding:14px 16px;border:0;border-radius:var(--r-md);background:var(--panel-2);box-shadow:inset 0 0 0 1px var(--line);color:var(--bone);font:16px/1.5 var(--sans);resize:vertical}
+.defi-in:focus{outline:none;box-shadow:inset 0 0 0 2px var(--lilac)}
+.defi-res{margin:12px 0 16px;padding:16px 18px;border-radius:var(--r-md);background:#22100f;box-shadow:inset 0 0 0 1px #4a2321}
+.defi-res.win{background:#122119;box-shadow:inset 0 0 0 1px #2f6b4b}
+.defi-res h3{margin:0 0 4px;font-size:20px}
+.defi-res .score{margin:0 0 10px}
+.defi-res .perso{padding:10px 12px;border-radius:10px;background:#3a1512;color:#ffd5cf}
+.checks{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.checks li{padding:10px 12px;border-radius:10px;background:#0006;font-size:14.5px;line-height:1.45}
+.checks li b{display:block}.checks li.ok b{color:#5fd69b}.checks li.ko b{color:#ff8a80}
+.checks li span{display:block;margin-top:3px;color:#d4c9ca}
+.defi-model{margin:4px 0 14px;padding:12px 16px;border-radius:var(--r-md);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.defi-model summary{cursor:pointer;font-weight:600}
+.defi-model .modele{margin:12px 0;padding:12px 14px;border-radius:12px;background:#121522;box-shadow:inset 0 0 0 1px #2c3550;font-size:14.5px;line-height:1.55}
+.defi-row .m-num{background:var(--holo);color:#140a12}

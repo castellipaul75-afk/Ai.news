@@ -366,7 +366,7 @@ function suggestions(){
   if (c?.type === 'article') return ['Résume-moi cet article', 'Explique les mots difficiles', 'Pourquoi c’est important ?'];
   if (c?.type === 'lecon') return ['Explique-moi plus simplement', 'Les mots difficiles de cette leçon', 'Donne-moi un exemple'];
   if (c?.type === 'histoire') return ['Explique-moi cette date', 'Que s’est-il passé juste après ?', 'Par où commencer pour apprendre l’IA ?'];
-  return ['C’est quoi un LLM ?', 'Par où commencer pour apprendre l’IA ?', 'Quand est sorti ChatGPT ?', 'J’ai entendu parler d’une IA qui crée des vidéos'];
+  return ['Par où commencer pour apprendre l’IA ?', 'Comment éviter que l’IA invente ?', 'Comment écrire une bonne demande ?', 'Quelle IA pour créer des vidéos ?'];
 }
 function drawSugg(){ sugg.innerHTML = suggestions().map(s => `<button class="chip" data-say="${esc(s)}">${esc(s)}</button>`).join(''); }
 function drawCtx(){

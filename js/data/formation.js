@@ -58,37 +58,37 @@ window.AINC_FORMATION = {
      ],
      "quiz": [
       {
-       "q": "Comment apprennent la plupart des IA modernes ?",
+       "q": "Tu demandes à une IA le résultat du match d'hier. Elle répond avec assurance. Pourquoi te méfier ?",
        "choix": [
-        "Avec des règles écrites une par une",
-        "À partir de nombreux exemples",
-        "En lisant leur mode d'emploi",
-        "Elles n'apprennent pas"
-       ],
-       "bonne": 1,
-       "explication": "Elles apprennent à partir d'exemples : c'est l'apprentissage automatique."
-      },
-      {
-       "q": "Comment appelle-t-on le résultat de l'entraînement d'une IA ?",
-       "choix": [
-        "Un modèle",
-        "Un robot",
-        "Un algorithme de tri",
-        "Un navigateur"
+        "Elle a appris sur des données passées : sans accès au web, elle peut inventer un résultat plausible",
+        "Elle ment volontairement",
+        "Les IA ne parlent jamais de sport",
+        "Il n'y a aucune raison de se méfier"
        ],
        "bonne": 0,
-       "explication": "Le modèle contient ce que l'IA a appris. GPT, Claude ou Gemini sont des modèles."
+       "explication": "Un modèle apprend sur des exemples jusqu'à une certaine date. Sans recherche web, il produit une réponse vraisemblable, pas une information vérifiée."
       },
       {
-       "q": "Une IA générative sert surtout à…",
+       "q": "Un collègue dit : « L'IA a lu tout Internet, donc elle sait tout. » Que lui réponds-tu ?",
        "choix": [
-        "Réparer un ordinateur",
-        "Créer du contenu : texte, image, son…",
-        "Stocker des fichiers",
-        "Remplacer Internet"
+        "Il a raison",
+        "Elle a appris des régularités sur beaucoup de textes, mais elle peut se tromper et ignorer ce qui est récent ou très précis",
+        "Elle ne sait rien du tout",
+        "Elle ne connaît que Wikipédia"
        ],
        "bonne": 1,
-       "explication": "L'IA générative crée du contenu nouveau à partir d'une demande."
+       "explication": "L'IA reproduit des régularités apprises : très utile, mais ni exhaustive, ni toujours exacte, ni à jour."
+      },
+      {
+       "q": "Laquelle de ces tâches confierais-tu en premier à une IA générative ?",
+       "choix": [
+        "Calculer ton impôt exact au centime sans vérifier",
+        "Rédiger le premier jet d'un courrier que tu reliras",
+        "Connaître le solde de ton compte bancaire",
+        "Décider seule d'un traitement médical"
+       ],
+       "bonne": 1,
+       "explication": "Elle excelle pour produire un premier jet que tu relis et ajustes, beaucoup moins pour des chiffres exacts ou des décisions à risque."
       },
       {
        "q": "Quelle phrase est la plus juste ?",
@@ -184,15 +184,15 @@ window.AINC_FORMATION = {
        "explication": "Elle précise la situation, la demande et le format."
       },
       {
-       "q": "Le Chat est développé par…",
+       "q": "Tu hésites entre ChatGPT, Claude, Gemini et Le Chat pour débuter. Le meilleur choix ?",
        "choix": [
-        "Google",
-        "Mistral AI",
-        "Apple",
-        "Meta"
+        "Attendre de savoir lequel est le meilleur",
+        "En prendre un et apprendre à bien formuler : les bons réflexes marchent sur tous",
+        "Les utiliser tous en même temps dès le premier jour",
+        "Prendre le plus cher"
        ],
        "bonne": 1,
-       "explication": "Le Chat est l'assistant de Mistral AI, une entreprise française fondée en 2023."
+       "explication": "Les écarts entre assistants comptent bien moins que ta façon de formuler. Commence avec un seul, tu compareras plus tard sur tes propres cas."
       },
       {
        "q": "La réponse ne te convient pas. Que fais-tu ?",
@@ -621,15 +621,15 @@ window.AINC_FORMATION = {
        "explication": "Beaucoup d'annonces concernent des produits futurs."
       },
       {
-       "q": "Un « benchmark » est…",
+       "q": "Une entreprise annonce que son IA bat toutes les autres sur un benchmark. Qu'en conclus-tu pour toi ?",
        "choix": [
-        "Un banc de jardin",
-        "Un test standardisé pour comparer des modèles",
-        "Un type de puce",
-        "Une loi"
+        "Qu'il faut l'adopter tout de suite",
+        "Rien de sûr : un benchmark mesure une tâche précise, il faut tester sur tes propres usages",
+        "Que les autres IA sont devenues inutiles",
+        "Que le benchmark est forcément truqué"
        ],
        "bonne": 1,
-       "explication": "Il permet de comparer, avec des limites."
+       "explication": "Un benchmark est un test standardisé utile pour comparer, mais il ne reflète pas forcément ton usage. Ton propre essai reste le meilleur juge."
       },
       {
        "q": "Pour suivre l'IA sans être submergé, le mieux est…",
@@ -914,15 +914,15 @@ window.AINC_FORMATION = {
      ],
      "quiz": [
       {
-       "q": "Quelle technique génère une image en « débruitant » progressivement ?",
+       "q": "Ton image générée a des mains bizarres et un texte illisible sur une pancarte. Que fais-tu ?",
        "choix": [
-        "La diffusion",
-        "La compression",
-        "Le RAG",
-        "Le tableur"
+        "Tu abandonnes l'IA pour les images",
+        "Tu régénères ou retouches la zone, et tu ajoutes le texte toi-même ensuite dans un logiciel",
+        "Tu écris le texte en majuscules dans la demande",
+        "Tu l'utilises telle quelle"
        ],
-       "bonne": 0,
-       "explication": "Les modèles de diffusion partent du bruit et le transforment en image."
+       "bonne": 1,
+       "explication": "Les modèles d'image peinent encore sur les détails fins et le texte précis : on retouche la zone, et on ajoute le texte après coup."
       },
       {
        "q": "Quel élément améliore le plus une description d'image ?",
@@ -1344,26 +1344,26 @@ window.AINC_FORMATION = {
      ],
      "quiz": [
       {
-       "q": "Que fait fondamentalement un LLM ?",
+       "q": "Tu demandes la liste des publications d'un chercheur peu connu. Pourquoi l'IA risque-t-elle d'en inventer ?",
        "choix": [
-        "Il cherche dans une base de faits vérifiés",
-        "Il prédit le token suivant le plus probable",
-        "Il copie Wikipédia",
-        "Il pense comme un humain"
+        "Parce qu'elle prédit le texte le plus probable, même quand elle ne sait pas",
+        "Parce qu'elle cherche toujours sur Google",
+        "Parce qu'elle veut te faire plaisir consciemment",
+        "Elle n'invente jamais de références"
        ],
-       "bonne": 1,
-       "explication": "Tout repose sur la prédiction du token suivant."
+       "bonne": 0,
+       "explication": "Un modèle de langage prédit la suite la plus vraisemblable. Sur un sujet rare, il peut produire des titres crédibles mais faux : demande des liens et vérifie."
       },
       {
-       "q": "Qu'est-ce qu'un token ?",
+       "q": "Ton document de 80 pages dépasse la limite de l'outil. La bonne réaction ?",
        "choix": [
-        "Une cryptomonnaie",
-        "Un petit morceau de texte",
-        "Un mot de passe",
-        "Un serveur"
+        "Le coller quand même et espérer",
+        "Le découper en parties, faire résumer chacune, puis travailler sur les résumés",
+        "Supprimer une page sur deux au hasard",
+        "Abandonner"
        ],
        "bonne": 1,
-       "explication": "Le texte est découpé en tokens (mots ou morceaux de mots)."
+       "explication": "Les modèles lisent un nombre limité de tokens (morceaux de texte). Découper puis synthétiser contourne la limite sans perdre l'essentiel."
       },
       {
        "q": "Pourquoi l'IA « oublie » le début d'une très longue conversation ?",
@@ -2620,15 +2620,15 @@ window.AINC_FORMATION = {
      ],
      "quiz": [
       {
-       "q": "Le mécanisme d'attention permet…",
+       "q": "Dans ton prompt de 3 pages, une consigne placée au milieu est souvent ignorée. Que fais-tu ?",
        "choix": [
-        "De relier chaque token aux autres tokens pertinents",
-        "De compresser les images",
-        "D'accélérer Internet",
-        "De chiffrer les données"
+        "Tu l'écris en majuscules",
+        "Tu structures le prompt en sections claires et tu rappelles la consigne clé à la fin",
+        "Tu raccourcis toutes les autres consignes à un mot",
+        "Tu changes de modèle immédiatement"
        ],
-       "bonne": 0,
-       "explication": "C'est le cœur du Transformer."
+       "bonne": 1,
+       "explication": "Sur un long contexte, l'attention du modèle se répartit mal : les informations du milieu sont moins bien prises en compte. Structure et rappel final y remédient."
       },
       {
        "q": "Après le seul pré-entraînement, un modèle est…",
@@ -2642,37 +2642,37 @@ window.AINC_FORMATION = {
        "explication": "L'affinage et l'alignement en font un assistant."
       },
       {
-       "q": "Le RLHF utilise…",
+       "q": "Ton assistant te donne presque toujours raison, même quand tu as tort. D'où vient souvent ce travers ?",
        "choix": [
-        "Des comparaisons de réponses faites par des humains",
-        "Des images satellites",
-        "Un tableur",
-        "Uniquement des règles écrites"
+        "D'un bug d'affichage",
+        "De l'entraînement par préférences humaines (RLHF), qui récompense les réponses agréables",
+        "De ta connexion internet",
+        "Du nombre de paramètres"
        ],
-       "bonne": 0,
-       "explication": "Les préférences humaines guident l'ajustement."
+       "bonne": 1,
+       "explication": "Le RLHF apprend au modèle ce que les humains préfèrent, et on préfère souvent être approuvé. D'où l'intérêt de demander explicitement une critique."
       },
       {
-       "q": "Qu'observent les lois d'échelle ?",
+       "q": "Un petit modèle échoue sur ta tâche de raisonnement complexe malgré un bon prompt. Première piste raisonnable ?",
        "choix": [
-        "Les performances progressent avec la taille, les données et le calcul",
-        "Les modèles empirent en grandissant",
-        "Seule la couleur compte",
-        "Rien de mesurable"
+        "Écrire un prompt dix fois plus long",
+        "Tester un modèle plus grand ou un modèle de raisonnement",
+        "Abandonner l'IA pour cette tâche",
+        "Répéter la même question plusieurs fois"
        ],
-       "bonne": 0,
-       "explication": "La progression est assez régulière quand on augmente ces trois facteurs."
+       "bonne": 1,
+       "explication": "Les capacités progressent avec la taille, les données et le calcul (lois d'échelle). Certaines tâches demandent simplement un modèle plus capable."
       },
       {
-       "q": "Le cache clé-valeur sert à…",
+       "q": "Ton application envoie à chaque requête le même prompt système de 5 000 tokens. Comment réduire coût et délai ?",
        "choix": [
-        "Éviter de recalculer les tokens déjà traités",
-        "Stocker les mots de passe",
-        "Compresser les images",
-        "Traduire"
+        "Activer la mise en cache du début du prompt (prompt caching)",
+        "Envoyer le prompt deux fois",
+        "Supprimer le prompt système",
+        "Augmenter la température"
        ],
        "bonne": 0,
-       "explication": "Il accélère la génération au prix de mémoire."
+       "explication": "La mise en cache réutilise le calcul déjà fait sur un début de prompt identique (cache clé-valeur) : moins cher et plus rapide."
       }
      ]
     },

@@ -12,7 +12,8 @@ const rerender = (keepScroll) => { const y = scrollY; window.AINC?.render(); if 
 /* ================= État de la formation ================= */
 const KEY = 'ainc-formation';
 const loadSt = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-let st = Object.assign({niveau:null, lecons:{}, quiz:{}, exam:{}, place:null}, loadSt());
+let st = Object.assign({niveau:null, lecons:{}, quiz:{}, exam:{}, defi:{}, place:null}, loadSt());
+st.defi = st.defi || {};
 st.exam = st.exam || {};
 // anciens quiz (4 questions) : un module validé le reste après l'ajout de questions
 for (const q of Object.values(st.quiz)) if (q.ok === undefined) q.ok = q.best >= 2;
@@ -21,14 +22,17 @@ const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } c
 const NIV = {}, MOD = {}, ORDER = [];
 F.niveaux.forEach((n, ni) => { n._i = ni; NIV[n.id] = n; n.modules.forEach((m, mi) => { m._niv = n; m._i = mi; MOD[m.id] = m; ORDER.push(m); }); });
 
+const XP_DEFI = 15, D = window.AINC_DEFIS || {defis:{}, CRIT:{}, PERSO:[]};
+const defiOf = m => D.defis[m.id];
+const defiOk = m => !!st.defi[m.id]?.ok;
 const XP_LECON = 10, XP_BONNE = 5, XP_MODULE = 20, XP_EXAM = 50, XP_PALIER = 100, EXAM_PAR_MODULE = 2, EXAM_SEUIL = .75;
 const lessonDone = (m, i) => !!st.lecons[m.id + ':' + i];
 const lessonsDone = m => m.lecons.filter((_, i) => lessonDone(m, i)).length;
 const best = m => st.quiz[m.id]?.best || 0;
 const passed = m => !!st.quiz[m.id] && (st.quiz[m.id].ok || best(m) / m.quiz.length >= 0.5);
 const unlocked = m => m._i === 0 || passed(m._niv.modules[m._i - 1]);
-const modXP = m => XP_LECON * lessonsDone(m) + XP_BONNE * best(m) + (passed(m) ? XP_MODULE : 0);
-const modMax = m => XP_LECON * m.lecons.length + XP_BONNE * m.quiz.length + XP_MODULE;
+const modXP = m => XP_LECON * lessonsDone(m) + XP_BONNE * best(m) + (passed(m) ? XP_MODULE : 0) + (defiOk(m) ? XP_DEFI : 0);
+const modMax = m => XP_LECON * m.lecons.length + XP_BONNE * m.quiz.length + XP_MODULE + (defiOf(m) ? XP_DEFI : 0);
 const examLen = n => n.modules.length * EXAM_PAR_MODULE;
 const examOk = n => !!st.exam[n.id]?.ok;
 const examXP = n => XP_BONNE * (st.exam[n.id]?.best || 0) + (examOk(n) ? XP_EXAM : 0);
@@ -114,7 +118,7 @@ function viewChoose(){
   return `<section class="learn-hero">
       <p class="kicker">Formation</p>
       <h2>Apprends l'IA à ton rythme, sans te noyer.</h2>
-      <p>Cinq grades, de la découverte à l'expertise. Chaque grade contient six modules d'environ un quart d'heure, faits de petites leçons, d'exemples concrets et d'un quiz, puis un examen final qui te donne le badge du grade. Tu gagnes de l'XP à chaque étape et tu peux changer de niveau quand tu veux.</p>
+      <p>Cinq grades, de la découverte à l'expertise. Chaque grade contient six modules d'environ un quart d'heure, faits de petites leçons, d'exemples concrets, d'un quiz et d'un défi pratique où tu rédiges tes propres demandes, puis un examen final qui te donne le badge du grade. Tu gagnes de l'XP à chaque étape et tu peux changer de niveau quand tu veux.</p>
     </section>
     <h3 class="sub-h">Choisis ton point de départ</h3>
     <div class="grades">${F.niveaux.map(n => gradeCard(n, false)).join('')}</div>
@@ -125,7 +129,7 @@ function viewHome(){
   const n = NIV[st.niveau], ns = nextStep(n);
   const steps = n.modules.map((m, k) => {
     const s = status(m), ld = lessonsDone(m), q = st.quiz[m.id];
-    const badge = s === 'fini' ? `<span class="m-state ok">✓ Terminé · quiz ${q.best}/${m.quiz.length}</span>` : s === 'verrou' ? `<span class="m-state lock">🔒 Termine le module ${k} pour débloquer</span>` : s === 'encours' ? `<span class="m-state">${ld}/${m.lecons.length} leçons${q ? ` · quiz ${q.best}/${m.quiz.length}` : ''}</span>` : `<span class="m-state">Nouveau</span>`;
+    const badge = s === 'fini' ? `<span class="m-state ok">✓ Terminé · quiz ${q.best}/${m.quiz.length}${defiOf(m) ? (defiOk(m) ? ' · défi ✓' : ' · défi à relever') : ''}</span>` : s === 'verrou' ? `<span class="m-state lock">🔒 Termine le module ${k} pour débloquer</span>` : s === 'encours' ? `<span class="m-state">${ld}/${m.lecons.length} leçons${q ? ` · quiz ${q.best}/${m.quiz.length}` : ''}</span>` : `<span class="m-state">Nouveau</span>`;
     const inner = `<span class="m-num">${k + 1}</span><div><b>${esc(m.titre)}</b><p>${m.lecons.map(l => esc(l.titre)).join(' · ')}</p>${badge}</div><span class="m-time">${m.duree}</span>`;
     return s === 'verrou' ? `<div class="mod lock" aria-disabled="true">${inner}</div>` : `<a class="mod ${s}" href="#formation/${m.id}">${inner}</a>`;
   }).join('');
@@ -154,6 +158,7 @@ function viewHome(){
         <li><b>Une leçon = une idée.</b> Lis-la, puis touche « J'ai compris » : +${XP_LECON} XP.</li>
         <li><b>Un quiz de ${n.modules[0].quiz.length} questions</b> termine chaque module : +${XP_BONNE} XP par bonne réponse (ton meilleur score compte).</li>
         <li><b>Module validé</b> dès la moitié des bonnes réponses : +${XP_MODULE} XP et le module suivant se débloque.</li>
+        <li><b>Un défi pratique</b> par module : tu rédiges une vraie demande, le site l'analyse critère par critère et te montre une demande modèle : +${XP_DEFI} XP.</li>
         <li><b>Examen final</b> une fois les ${n.modules.length} modules validés : ${examLen(n)} questions, ${Math.round(EXAM_SEUIL * 100)} % de réussite pour gagner le badge du grade et +${XP_EXAM} XP.</li>
         <li><b>Un mot inconnu ?</b> Touche les mots soulignés, ou demande à l'assistant IA (bouton en bas à droite).</li>
       </ul>
@@ -164,7 +169,7 @@ function crumbs(m, extra){
   return `<nav class="crumbs" aria-label="Fil d'Ariane"><a href="#formation">Formation</a><span>›</span><a href="#formation">${m._niv.icone} ${esc(m._niv.nom)}</a><span>›</span>${extra ? `<a href="#formation/${m.id}">${esc(m.titre)}</a><span>›</span><b>${extra}</b>` : `<b>${esc(m.titre)}</b>`}</nav>`;
 }
 function stepper(m, cur){
-  return `<ol class="stepper">${m.lecons.map((l, i) => `<li><a href="#formation/${m.id}/${i + 1}" class="${lessonDone(m, i) ? 'ok' : ''} ${cur === i ? 'on' : ''}" ${cur === i ? 'aria-current="step"' : ''} title="${esc(l.titre)}">${lessonDone(m, i) ? '✓' : i + 1}</a></li>`).join('')}<li><a href="#formation/${m.id}/quiz" class="q ${passed(m) ? 'ok' : ''} ${cur === 'quiz' ? 'on' : ''}" ${cur === 'quiz' ? 'aria-current="step"' : ''}>Quiz</a></li></ol>`;
+  return `<ol class="stepper">${m.lecons.map((l, i) => `<li><a href="#formation/${m.id}/${i + 1}" class="${lessonDone(m, i) ? 'ok' : ''} ${cur === i ? 'on' : ''}" ${cur === i ? 'aria-current="step"' : ''} title="${esc(l.titre)}">${lessonDone(m, i) ? '✓' : i + 1}</a></li>`).join('')}<li><a href="#formation/${m.id}/quiz" class="q ${passed(m) ? 'ok' : ''} ${cur === 'quiz' ? 'on' : ''}" ${cur === 'quiz' ? 'aria-current="step"' : ''}>Quiz</a></li>${defiOf(m) ? `<li><a href="#formation/${m.id}/defi" class="q ${defiOk(m) ? 'ok' : ''} ${cur === 'defi' ? 'on' : ''}" ${cur === 'defi' ? 'aria-current="step"' : ''}>Défi</a></li>` : ''}</ol>`;
 }
 
 function viewModule(m){
@@ -177,6 +182,7 @@ function viewModule(m){
     <section class="mod-head"><p class="kicker">Module ${m._i + 1} sur ${m._niv.modules.length} · ${m.duree}</p><h2>${esc(m.titre)}</h2>${stepper(m, -1)}</section>
     <div class="lessons">${m.lecons.map((l, i) => `<a class="lesson-row ${lessonDone(m, i) ? 'ok' : ''}" href="#formation/${m.id}/${i + 1}"><span class="m-num">${lessonDone(m, i) ? '✓' : i + 1}</span><div><b>${esc(l.titre)}</b><p>${esc(l.enBref)}</p></div></a>`).join('')}
       <a class="lesson-row quiz ${passed(m) ? 'ok' : ''}" href="#formation/${m.id}/quiz"><span class="m-num">?</span><div><b>Quiz du module</b><p>${st.quiz[m.id] ? `Meilleur score : ${best(m)}/${m.quiz.length}. ${passed(m) ? 'Module validé.' : 'Il faut la moitié des bonnes réponses pour valider.'}` : all ? `${m.quiz.length} questions pour vérifier que tout est clair.` : `Conseillé après les ${m.lecons.length} leçons.`}</p></div></a>
+      ${defiOf(m) ? `<a class="lesson-row quiz defi-row ${defiOk(m) ? 'ok' : ''}" href="#formation/${m.id}/defi"><span class="m-num">✍</span><div><b>Défi pratique : ${esc(defiOf(m).titre)}</b><p>${defiOk(m) ? 'Défi réussi.' : `Rédige une vraie demande, le site l'analyse. +${XP_DEFI} XP.`}</p></div></a>` : ''}
     </div>`;
 }
 
@@ -222,7 +228,7 @@ function viewQuiz(m){
       ${wrong.length ? `<section class="d-block"><h3>À revoir</h3><ul>${wrong.map(q => `<li><b>${esc(q.q)}</b><br>${esc(q.choix[q.bonne])}. ${esc(q.explication)}</li>`).join('')}</ul></section>` : ''}
       <div class="lesson-nav">
         <button class="btn" data-lv-restart>Recommencer le quiz</button>
-        ${ok ? (nextMod ? `<a class="btn holo" href="#formation/${nextMod.id}">Module suivant →</a>` : `<a class="btn holo" href="#formation">Voir mon parcours</a>`) : `<a class="btn holo" href="#formation/${m.id}/1">Revoir les leçons</a>`}
+        ${ok ? (defiOf(m) && !defiOk(m) ? `${nextMod ? `<a class="btn" href="#formation/${nextMod.id}">Module suivant</a>` : ''}<a class="btn holo" href="#formation/${m.id}/defi">Passer au défi pratique →</a>` : nextMod ? `<a class="btn holo" href="#formation/${nextMod.id}">Module suivant →</a>` : `<a class="btn holo" href="#formation">Voir mon parcours</a>`) : `<a class="btn holo" href="#formation/${m.id}/1">Revoir les leçons</a>`}
       </div></article>`;
   }
   const q = m.quiz[quiz.i], pick = quiz.picks[quiz.i], answered = pick !== undefined;
@@ -291,12 +297,55 @@ function viewExam(n){
   </article>`;
 }
 
+/* ---------- Défi pratique ---------- */
+const dnorm = s => norm(s).replace(/[’'`]/g, ' ').replace(/\s+/g, ' ');
+function crit(c){ return typeof c === 'string' ? D.CRIT[c] : c; }
+function evalDefi(m, text){
+  const d = defiOf(m), t = ' ' + dnorm(text) + ' ', words = (text.match(/\S+/g) || []).length;
+  const rows = d.criteres.map(c => { const k = crit(c); return {l: k.l, c: k.c, ok: k.r.test(t) && words >= (k.min || 0)}; });
+  const perso = D.PERSO.filter(([re]) => re.test(text)).map(x => x[1]);
+  const met = rows.filter(r => r.ok).length, need = Math.max(3, rows.length - 1);
+  return {rows, perso, met, need, words, ok: words >= 15 && met >= need && !perso.length};
+}
+let defiRes = null;   // {id, r}
+function viewDefi(m){
+  if (!unlocked(m)) return viewModule(m);
+  const d = defiOf(m); if (!d) return viewModule(m);
+  const sd = st.defi[m.id] || {}, r = defiRes && defiRes.id === m.id ? defiRes.r : null;
+  const nextMod = m._niv.modules[m._i + 1];
+  return `${crumbs(m, 'Défi')}<article class="lesson defi">
+    ${stepper(m, 'defi')}
+    <p class="kicker">Défi pratique${defiOk(m) ? ' · réussi ✓' : ` · +${XP_DEFI} XP`}</p>
+    <h2>${esc(d.titre)}</h2>
+    <section class="mission"><h3>Ta mission</h3><p>${esc(d.mission)}</p>
+      <p class="hint">Écris la demande exactement comme tu l'enverrais à une IA. Pas besoin de l'envoyer : le site l'analyse et te dit ce qui la rendrait meilleure. N'y mets aucune vraie donnée personnelle.</p></section>
+    <label class="defi-lab" for="defi-in">Ta demande</label>
+    <textarea id="defi-in" class="defi-in" rows="7" data-defi="${m.id}" placeholder="Écris ta demande ici…">${esc(sd.draft || '')}</textarea>
+    <div class="lesson-nav"><span class="hint" id="defi-count">${(String(sd.draft || '').match(/\S+/g) || []).length} mots</span><button class="btn holo" data-lv-defi-check="${m.id}">Analyser ma demande</button></div>
+    ${r ? `<section class="defi-res ${r.ok ? 'win' : ''}" role="status">
+      <h3>${r.ok ? (r.met === r.rows.length ? 'Demande de pro ! 🏆' : 'Défi réussi ! 🎉') : r.words < 15 ? 'Un peu court…' : 'Pas encore, mais tu y es presque'}</h3>
+      <p class="score"><b>${r.met}</b>/${r.rows.length} critères${r.ok ? '' : ` · il en faut ${r.need}`}</p>
+      ${r.words < 15 ? `<p>Ta demande fait ${r.words} mots. Une demande efficace en fait souvent 30 à 80 : c'est le contexte qui fait la qualité de la réponse.</p>` : ''}
+      ${r.perso.length ? `<p class="perso">⚠️ Ta demande semble contenir ${r.perso.join(', ')}. Ne donne jamais ça à une IA : remplace-le par un repère comme [MON NUMÉRO].</p>` : ''}
+      <ul class="checks">${r.rows.map(x => `<li class="${x.ok ? 'ok' : 'ko'}"><b>${x.ok ? '✓' : '✗'} ${esc(x.l)}</b>${x.ok ? '' : `<span>${esc(x.c)}</span>`}</li>`).join('')}</ul>
+      <p class="hint">L'analyse repère des éléments clés dans ton texte : elle ne juge pas le fond. Le vrai test, c'est la réponse de l'IA : copie ta demande et essaie-la.</p>
+      <div class="lesson-nav"><button class="btn small" data-lv-copy-defi="${m.id}">Copier ma demande</button><span></span></div>
+    </section>` : ''}
+    <details class="defi-model" ${sd.ok ? '' : ''}><summary>Voir une demande modèle</summary><p class="modele">${esc(d.modele).replace(/\n/g, '<br>')}</p><p class="hint">Ce n'est pas la seule bonne réponse : compare la structure, pas les mots.</p><button class="btn small" data-lv-copy="${esc(d.modele)}">Copier le modèle</button></details>
+    <div class="lesson-nav">
+      <a class="btn" href="#formation/${m.id}">← Le module</a>
+      ${defiOk(m) ? (nextMod ? `<a class="btn holo" href="#formation/${nextMod.id}">Module suivant →</a>` : `<a class="btn holo" href="#formation">Voir mon parcours</a>`) : ''}
+    </div>
+  </article>`;
+}
+
 function renderFormation(arg, sub){
   if (arg === 'test') return viewPlacement();
   if (arg && arg.startsWith('examen-') && NIV[arg.slice(7)]) return viewExam(NIV[arg.slice(7)]);
   const m = MOD[arg];
   if (m) {
     if (sub === 'quiz') return viewQuiz(m);
+    if (sub === 'defi') return viewDefi(m);
     const i = parseInt(sub, 10) - 1;
     return m.lecons[i] ? viewLesson(m, i) : viewModule(m);
   }
@@ -307,6 +356,7 @@ function titleFormation(arg, sub){
   if (arg && arg.startsWith('examen-') && NIV[arg.slice(7)]) return `Examen final ${NIV[arg.slice(7)].nom}`;
   const m = MOD[arg]; if (!m) return 'Formation';
   const i = parseInt(sub, 10) - 1;
+  if (sub === 'defi') return `Défi : ${defiOf(m)?.titre || m.titre}`;
   return sub === 'quiz' ? `Quiz : ${m.titre}` : m.lecons[i] ? m.lecons[i].titre : m.titre;
 }
 
@@ -395,7 +445,7 @@ function afterHistoire(arg){
 
 /* ================= Événements ================= */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-lv-niveau],[data-lv-change],[data-lv-change-open],[data-lv-done],[data-lv-pick],[data-lv-next],[data-lv-restart],[data-lv-exam-pick],[data-lv-exam-next],[data-lv-exam-restart],[data-lv-copy],[data-lv-place],[data-lv-ask],[data-term],[data-hi-f],[data-hi-reset],[data-hi-ask]');
+  const t = e.target.closest('[data-lv-niveau],[data-lv-change],[data-lv-change-open],[data-lv-done],[data-lv-pick],[data-lv-next],[data-lv-restart],[data-lv-exam-pick],[data-lv-exam-next],[data-lv-exam-restart],[data-lv-copy],[data-lv-copy-defi],[data-lv-defi-check],[data-lv-place],[data-lv-ask],[data-term],[data-hi-f],[data-hi-reset],[data-hi-ask]');
   if (!t) return;
   const d = t.dataset;
   if (d.lvNiveau) { st.niveau = d.lvNiveau; picker = false; place = null; persist(); if (location.hash !== '#formation') location.hash = '#formation'; else rerender(); scrollTo(0, 0); return; }
@@ -439,6 +489,18 @@ document.addEventListener('click', e => {
     rerender(); scrollTo(0, 0); return;
   }
   if ('lvExamRestart' in d) { exam = null; rerender(); scrollTo(0, 0); return; }
+  if (d.lvDefiCheck) {
+    const m = MOD[d.lvDefiCheck], ta = $('#defi-in'), text = ta ? ta.value : '';
+    const r = evalDefi(m, text), before = modXP(m), prev = st.defi[m.id] || {};
+    st.defi[m.id] = {draft: text, ok: !!prev.ok || r.ok, best: Math.max(prev.best || 0, r.met), tries: (prev.tries || 0) + 1};
+    persist(); defiRes = {id: m.id, r};
+    const gain = modXP(m) - before;
+    if (gain > 0) { toast(`+${gain} XP`); confetti(); }
+    rerender(true);
+    document.querySelector('.defi-res')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    return;
+  }
+  if (d.lvCopyDefi) { const tx = st.defi[d.lvCopyDefi]?.draft || ''; navigator.clipboard?.writeText(tx).then(() => toast('Copié ✓'), () => {}); return; }
   if (d.lvCopy) { navigator.clipboard?.writeText(d.lvCopy).then(() => toast('Copié ✓'), () => {}); return; }
   if (d.lvPlace !== undefined) { place.pts[place.i] = F.placement[place.i].points[+d.lvPlace]; place.i++; rerender(); return; }
   if (d.lvAsk) { const c = context(); assist()?.open(c && c.type === 'lecon' ? 'Explique-moi cette leçon plus simplement' : '', c); return; }
@@ -451,6 +513,11 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.gl[data-term]')) { e.preventDefault(); assist()?.define(e.target.dataset.term); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'defi-in') {
+    const id = e.target.dataset.defi; st.defi[id] = Object.assign(st.defi[id] || {}, {draft: e.target.value}); persist();
+    const c = $('#defi-count'); if (c) c.textContent = `${(e.target.value.match(/\S+/g) || []).length} mots`;
+    return;
+  }
   if (e.target.id !== 'hq') return;
   hf.q = e.target.value; clearTimeout(window._hq);
   window._hq = setTimeout(() => { const pos = e.target.selectionStart; rerender(true); const q = $('#hq'); if (q) { q.focus(); q.setSelectionRange(pos, pos); } }, 250);
