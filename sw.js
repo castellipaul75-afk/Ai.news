@@ -1,5 +1,5 @@
 // AI News Center — service worker (cache de l'interface, réseau d'abord)
-const CACHE = 'ainc-shell-v2';
+const CACHE = 'ainc-shell-v3';
 const SHELL = ['./', './index.html', './css/app.css', './js/app.js', './manifest.webmanifest', './fonts/bricolage-grotesque-latin-opsz-normal.woff2', './fonts/instrument-serif-latin-400-italic.woff2', './icons/logo-256.png', './icons/favicon-64.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

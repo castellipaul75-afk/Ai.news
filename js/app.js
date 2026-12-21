@@ -61,7 +61,7 @@ const MOOD = Object.fromEntries(MOODS.map(m => [m.id, m]));
 const STOP = new Set("le la les un une des du de d l et ou en au aux sur pour par avec dans que qui quoi ce ces cet cette mon ma mes ton ta tes je tu il elle on nous vous ils elles me te se ne pas plus moins tout tous toute toutes veux voudrais aimerais j'aimerais parle parler montre montrer moi infos info information informations actu actus actualité actualités article articles sujet sujets genre style aujourd'hui veut faire voir savoir sur juste bien très peux peut pourrais surtout aussi comme beaucoup quelque chose choses nouveaux nouvelles dernieres derniers dernières plutot plutôt the a an of to and in on for about me i want show news".split(' '));
 
 /* ================= État ================= */
-const LS = {items:'ainc2-items', favs:'ainc2-favs', prefs:'ainc2-prefs', time:'ainc2-time'};
+const LS = {items:'ainc3-items', favs:'ainc2-favs', prefs:'ainc2-prefs', time:'ainc2-time'};
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
@@ -113,7 +113,7 @@ function imageOf(v){
   const enc = v.enclosure || {};
   const cands = [v.thumbnail, enc.type && /image/.test(enc.type) ? enc.link : '', enc.thumbnail,
     ((v.content || '') + (v.description || '')).match(/<img[^>]+src=["']([^"']+)["']/i)?.[1]];
-  for (const c of cands) if (c && /^https?:\/\//.test(c) && !/feedburner|pixel|gravatar|1x1|spacer/i.test(c)) return c.replace(/^http:/,'https:');
+  for (const c of cands) if (c && /^https?:\/\//.test(c) && !/feedburner|pixel|gravatar|1x1|spacer/i.test(c)) return decode(c).replace(/^http:/,'https:');
   return '';
 }
 async function fetchFeed(f){
