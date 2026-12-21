@@ -470,6 +470,34 @@ addEventListener('hashchange', () => {
 function closeStoryIfOpen(){ if (!$('#drawer').hidden) closeStory(); }
 document.querySelectorAll('#refresh,#refreshTop').forEach(b => b.addEventListener('click', refresh));
 
+/* ================= Installation de l'appli ================= */
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function showInstall(){ document.querySelectorAll('[data-install]').forEach(b => b.hidden = standalone()); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstall(); });
+addEventListener('appinstalled', () => { installEvt = null; document.querySelectorAll('[data-install]').forEach(b => b.hidden = true); setStatus("L'application est installée. Tu la retrouves sur ton écran d'accueil ou dans le menu Démarrer."); });
+async function install(){
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice.catch(() => ({})); if (r.outcome === 'accepted') installEvt = null; return; }
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua), android = /Android/.test(ua), firefox = /Firefox/.test(ua), samsung = /SamsungBrowser/.test(ua);
+  const steps = ios ? ['Ouvre ce site dans <b>Safari</b>.', 'Touche le bouton <b>Partager</b> (carré avec une flèche vers le haut).', 'Choisis <b>Sur l\'écran d\'accueil</b>, puis <b>Ajouter</b>.']
+    : samsung ? ['Touche <b>☰</b> en bas à droite.', 'Choisis <b>Ajouter la page à</b> puis <b>Écran d\'accueil</b>.']
+    : firefox && android ? ['Touche <b>⋮</b>.', 'Choisis <b>Installer</b> ou <b>Ajouter à l\'écran d\'accueil</b>.']
+    : firefox ? ['Firefox sur ordinateur ne sait pas installer d\'applis web.', 'Ouvre ce site dans <b>Chrome</b> ou <b>Edge</b>, puis touche à nouveau <b>Installer l\'application</b>.']
+    : android ? ['Touche <b>⋮</b> en haut à droite de Chrome.', 'Choisis <b>Installer l\'application</b> ou <b>Ajouter à l\'écran d\'accueil</b>.', 'Confirme avec <b>Installer</b>.']
+    : ['Clique sur l\'icône <b>écran avec une flèche</b> à droite de la barre d\'adresse, puis <b>Installer</b>.', 'Sinon : menu <b>⋮</b> &gt; <b>Caster, enregistrer et partager</b> &gt; <b>Installer la page en tant qu\'application</b>.', 'Rien ne s\'affiche ? Tape <b>chrome://apps</b>, supprime l\'ancienne appli AI News (clic droit &gt; Supprimer de Chrome), puis recharge cette page avec <b>Ctrl + F5</b>.'];
+  lastFocus = document.activeElement;
+  $('#drawerPanel').innerHTML = `<div class="d-body" style="padding-top:28px">
+    <button class="d-close" data-close aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
+    <img src="./icons/logo-256.png" alt="" width="84" height="84">
+    <h2 id="dTitle">Installer AI News Center</h2>
+    <p style="margin:0;color:var(--muted)">Ton navigateur ne propose pas l'installation en un clic ici. Voici comment faire :</p>
+    <section class="d-block"><ol class="steps">${steps.map(s => `<li>${s}</li>`).join('')}</ol></section>
+    <div class="actions"><button class="btn holo" data-close>J'ai compris</button></div></div>`;
+  $('#drawer').hidden = false; document.body.style.overflow = 'hidden'; $('.d-close').focus();
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-install]')) install(); });
+showInstall();
+
 /* ================= Démarrage ================= */
 stories = load(LS.items, []);
 const t0 = load(LS.time, 0);
