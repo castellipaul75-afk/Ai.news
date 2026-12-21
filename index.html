@@ -4,13 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070505">
-<meta name="description" content="Ta veille IA du jour, triée par thème et par importance, avec des récaps courts tirés des sources.">
+<meta name="description" content="Actualité de l'intelligence artificielle du jour en français : nouveaux modèles, outils, business, recherche et régulation, triés par importance avec des récaps courts tirés des sources.">
+<link rel="canonical" href="https://castellipaul75-afk.github.io/Ai.news/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="AI News Center">
+<meta property="og:locale" content="fr_FR">
+<meta property="og:url" content="https://castellipaul75-afk.github.io/Ai.news/">
+<meta property="og:title" content="AI News Center : l'actualité de l'IA du jour, triée et résumée">
+<meta property="og:description" content="Les infos IA qui comptent aujourd'hui, classées par thème et par importance, avec un récap express de chaque article.">
+<meta property="og:image" content="https://castellipaul75-afk.github.io/Ai.news/icons/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Logo néon AI News Center et le slogan : l'actualité de l'IA du jour, triée, classée, résumée.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AI News Center : l'actualité de l'IA du jour, triée et résumée">
+<meta name="twitter:description" content="Les infos IA qui comptent aujourd'hui, classées par thème et par importance, avec un récap express de chaque article.">
+<meta name="twitter:image" content="https://castellipaul75-afk.github.io/Ai.news/icons/og-image.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AI News Center","alternateName":"AI News","url":"https://castellipaul75-afk.github.io/Ai.news/","inLanguage":"fr-FR","description":"Veille quotidienne sur l'actualité de l'intelligence artificielle : modèles, outils, business, recherche et régulation, triés par importance."}</script>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/favicon-64.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-180.png">
 <link rel="preload" href="./fonts/bricolage-grotesque-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./css/app.css">
-<title>AI News Center</title>
+<title>AI News Center : actualité IA du jour, triée et résumée</title>
 </head>
 <body>
 <div class="app">
@@ -26,6 +42,7 @@
       <a class="nav" data-view="recap" href="#recap"><svg><use href="#i-recap"/></svg>Récap express</a>
       <a class="nav" data-view="fil" href="#fil"><svg><use href="#i-fil"/></svg>Le fil</a>
       <a class="nav" data-view="favoris" href="#favoris"><svg><use href="#i-star"/></svg>Favoris <b class="count" id="favCount"></b></a>
+      <a class="nav" href="./apropos.html"><svg><use href="#i-info"/></svg>À propos</a>
     </nav>
 
     <nav class="side-group" aria-label="Thèmes">
@@ -61,7 +78,11 @@
         <button class="btn holo" id="refresh"><svg><use href="#i-refresh"/></svg>Actualiser</button>
       </div>
     </div>
-    <div id="view"></div>
+    <div id="view"><noscript><p>Active JavaScript pour charger l'actualité IA du jour.</p></noscript></div>
+    <footer class="site-foot">
+      <p><strong>AI News Center</strong> rassemble chaque jour l'actualité de l'intelligence artificielle publiée par une quinzaine de sources françaises et internationales : nouveaux modèles comme ChatGPT, Claude, Gemini ou Mistral, agents et outils, business, recherche, régulation et création. Les sujets sont classés par thème et par importance, avec un récap express repris mot pour mot de chaque article et un lien vers la source.</p>
+      <p><a href="./apropos.html">Comment fonctionne AI News Center</a></p>
+    </footer>
   </main>
 
   <nav class="tabbar" aria-label="Navigation">
@@ -89,6 +110,7 @@
   <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 5h5v5M19 5l-8 8M17 14v5H5V7h5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-install" viewBox="0 0 24 24"><path d="M4 5h16v10H4zM9 19h6M12 7v6M9.5 10.5L12 13l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5M12 8h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
