@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#070505">
+<link rel="icon" href="./icons/favicon-64.png">
+<link rel="stylesheet" href="./css/app.css">
+<title>AI Content Generator | Admin AI News Center</title>
+</head>
+<body class="adm-body">
+<header class="adm-top">
+  <a class="brand" href="./#academy"><img src="./icons/logo-256.png" alt="" width="38" height="38"><span>AI News <em>Center</em></span></a>
+  <a class="btn small" href="./#academy">Retour au site</a>
+</header>
+
+<main class="adm" id="adm">
+  <div class="adm-head">
+    <h1>AI Content Generator</h1>
+    <p>Génère des astuces et des guides avec l'IA, ou rédige-les toi-même. Rien n'est publié sans ta relecture et ta validation.</p>
+  </div>
+
+  <section class="panel adm-conn" aria-labelledby="h-conn">
+    <h2 id="h-conn">Connexion au relais</h2>
+    <div id="connState" class="adm-state" role="status">Vérification…</div>
+    <form class="adm-row" id="tokenForm" autocomplete="off">
+      <label for="token">Code administrateur</label>
+      <input class="search" id="token" type="password" placeholder="Le code ADMIN_TOKEN choisi dans Cloudflare">
+      <button class="btn holo small" type="submit">Enregistrer pour cette session</button>
+    </form>
+    <p class="hint">Le code reste dans cet onglet et disparaît à sa fermeture. Les clés OpenAI et Anthropic ne passent jamais par cette page : elles sont stockées dans les secrets du relais Cloudflare.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-gen" id="genPanel">
+    <h2 id="h-gen">Générer avec l'IA</h2>
+    <p id="genOff" class="adm-off" hidden></p>
+    <form id="genForm" class="adm-grid">
+      <fieldset><legend>Fournisseur</legend><div class="chips" id="provChips"></div></fieldset>
+      <fieldset><legend>Contenu</legend><div class="chips">
+        <button type="button" class="chip" data-gen-kind="tips" aria-pressed="true">Astuces</button>
+        <button type="button" class="chip" data-gen-kind="guide" aria-pressed="false">Un guide détaillé</button></div></fieldset>
+      <fieldset id="countSet"><legend>Nombre d'astuces</legend><div class="chips">
+        <button type="button" class="chip" data-gen-count="1" aria-pressed="true">1</button>
+        <button type="button" class="chip" data-gen-count="5" aria-pressed="false">5</button>
+        <button type="button" class="chip" data-gen-count="10" aria-pressed="false">10</button></div></fieldset>
+      <label>Catégorie<select id="genCat"></select></label>
+      <label>Niveau<select id="genNiv"></select></label>
+      <label class="adm-wide">Thème (facultatif)<input class="search" id="genTheme" maxlength="400" placeholder="Par exemple : préparer un rendez-vous client avec l'IA"></label>
+      <div class="adm-wide adm-actions"><button class="btn holo" id="genBtn" type="submit">Générer</button><span class="hint" id="genMsg" role="status"></span></div>
+    </form>
+  </section>
+
+  <section class="panel adm-wide-panel" aria-labelledby="h-drafts">
+    <div class="adm-sec-h"><h2 id="h-drafts">Brouillons</h2>
+      <div class="adm-actions"><button class="btn small" data-new="tip">Nouvelle astuce</button><button class="btn small" data-new="guide">Nouveau guide</button></div></div>
+    <p>Les brouillons sont gardés dans ce navigateur. Relis, corrige, puis valide avant de publier.</p>
+    <div id="drafts"></div>
+  </section>
+
+  <section class="panel adm-wide-panel" aria-labelledby="h-pub">
+    <h2 id="h-pub">Contenus publiés</h2>
+    <p>Choisis l'astuce du jour, modifie, masque ou retire un contenu. Chaque changement est publié après confirmation.</p>
+    <div class="adm-row adm-day">
+      <label for="dayDate">Astuce du jour imposée le</label><input class="search" id="dayDate" type="date">
+      <select id="dayTip" aria-label="Astuce à mettre en avant"></select>
+      <button class="btn small" id="dayBtn">Imposer</button>
+    </div>
+    <p class="hint" id="dayInfo"></p>
+    <input class="search" id="pubQ" type="search" placeholder="Filtrer les contenus publiés" aria-label="Filtrer les contenus publiés">
+    <div id="published"></div>
+  </section>
+</main>
+
+<div class="drawer" id="drawer" hidden>
+  <div class="drawer-scrim" data-close></div>
+  <article class="drawer-panel adm-drawer" role="dialog" aria-modal="true" aria-labelledby="dTitle" id="drawerPanel"></article>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star-on" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<script src="./js/config.js"></script>
+<script src="./js/data/tips.js"></script>
+<script src="./js/data/guides.js"></script>
+<script src="./js/academy.js"></script>
+<script src="./js/admin.js"></script>
+</body>
+</html>

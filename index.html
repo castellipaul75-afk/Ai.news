@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#070505">
-<meta name="description" content="Actualité de l'intelligence artificielle du jour en français, triée par importance avec des récaps courts tirés des sources. Plus une formation à l'IA par niveaux avec quiz, une chronologie de l'IA depuis 1943 et un assistant IA intégré.">
+<meta name="description" content="Actualité de l'intelligence artificielle du jour en français, triée par importance avec des récaps courts tirés des sources. Plus une Academy d'astuces et de guides IA pratiques, une formation à l'IA par niveaux avec quiz, une chronologie de l'IA depuis 1943 et un assistant IA intégré.">
 <link rel="canonical" href="https://castellipaul75-afk.github.io/Ai.news/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="AI News Center">
@@ -37,8 +37,10 @@
       <span>AI News <em>Center</em></span>
     </a>
 
-    <nav class="side-group" aria-label="Actualité">
-      <p class="side-title">Actualité</p>
+    <p class="brand-tag">The AI Knowledge Platform</p>
+
+    <nav class="side-group" aria-label="News">
+      <p class="side-title">News</p>
       <a class="nav" data-view="une" href="#une"><svg><use href="#i-une"/></svg>À la une</a>
       <a class="nav" data-view="recap" href="#recap"><svg><use href="#i-recap"/></svg>Récap express</a>
       <a class="nav" data-view="fil" href="#fil"><svg><use href="#i-fil"/></svg>Le fil</a>
@@ -46,8 +48,11 @@
       <a class="nav" data-view="favoris" href="#favoris"><svg><use href="#i-star"/></svg>Favoris <b class="count" id="favCount"></b></a>
     </nav>
 
-    <nav class="side-group" aria-label="Apprendre">
-      <p class="side-title">Apprendre</p>
+    <nav class="side-group" aria-label="Academy">
+      <p class="side-title">Academy</p>
+      <a class="nav" data-view="academy" href="#academy"><svg><use href="#i-academy"/></svg>Academy</a>
+      <a class="nav" data-view="academy" data-sub="tips" href="#academy/tips"><svg><use href="#i-tips"/></svg>AI Tips</a>
+      <a class="nav" data-view="academy" data-sub="guides" href="#academy/guides"><svg><use href="#i-guide"/></svg>AI Guides</a>
       <a class="nav" data-view="formation" href="#formation"><svg><use href="#i-formation"/></svg>Formation <b class="count" id="xpCount"></b></a>
       <a class="nav" data-view="histoire" href="#histoire"><svg><use href="#i-histoire"/></svg>Chronologie</a>
       <a class="nav" href="./apropos.html"><svg><use href="#i-info"/></svg>À propos</a>
@@ -88,7 +93,7 @@
     </div>
     <div id="view"><noscript><p>Active JavaScript pour charger l'actualité IA du jour.</p></noscript></div>
     <footer class="site-foot">
-      <p><strong>AI News Center</strong> rassemble chaque jour l'actualité de l'intelligence artificielle publiée par une quinzaine de sources françaises et internationales : nouveaux modèles comme ChatGPT, Claude, Gemini ou Mistral, agents et outils, business, recherche, régulation et création. Les sujets sont classés par thème et par importance, avec un récap express repris mot pour mot de chaque article et un lien vers la source. Pour apprendre, une formation à l'IA en cinq grades (de débutant à expert) avec leçons courtes et quiz, une chronologie de l'histoire de l'IA depuis 1943 et un assistant qui répond à tes questions sur l'IA.</p>
+      <p><strong>AI News Center</strong> rassemble chaque jour l'actualité de l'intelligence artificielle publiée par une quinzaine de sources françaises et internationales : nouveaux modèles comme ChatGPT, Claude, Gemini ou Mistral, agents et outils, business, recherche, régulation et création. Les sujets sont classés par thème et par importance, avec un récap express repris mot pour mot de chaque article et un lien vers la source. Côté Academy, plus de 50 astuces IA concrètes (prompts, automatisation, no-code, business, productivité, analyse) et des guides pas à pas, avec une astuce mise en avant chaque jour. Pour aller plus loin, une formation à l'IA en cinq grades (de débutant à expert) avec leçons courtes et quiz, une chronologie de l'histoire de l'IA depuis 1943 et un assistant qui répond à tes questions sur l'IA.</p>
       <p><a href="./apropos.html">Comment fonctionne AI News Center</a></p>
     </footer>
   </main>
@@ -96,8 +101,8 @@
   <nav class="tabbar" aria-label="Navigation">
     <a class="tab" data-view="une" href="#une"><svg><use href="#i-une"/></svg>Une</a>
     <a class="tab" data-view="fil" href="#fil"><svg><use href="#i-fil"/></svg>Fil</a>
+    <a class="tab" data-view="academy" href="#academy"><svg><use href="#i-academy"/></svg>Academy</a>
     <a class="tab" data-view="formation" href="#formation"><svg><use href="#i-formation"/></svg>Formation</a>
-    <a class="tab" data-view="histoire" href="#histoire"><svg><use href="#i-histoire"/></svg>Histoire</a>
     <a class="tab" data-view="plus" href="#plus" data-act="plus" role="button" aria-haspopup="dialog"><svg><use href="#i-plus"/></svg>Plus</a>
   </nav>
 </div>
@@ -123,6 +128,10 @@
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-formation" viewBox="0 0 24 24"><path d="M3 9l9-4.5L21 9l-9 4.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 11v4.5c1.4 1.3 3 2 5 2s3.6-.7 5-2V11M21 9v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-histoire" viewBox="0 0 24 24"><path d="M12 3v18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="6.5" r="2" fill="currentColor"/><circle cx="12" cy="17.5" r="2" fill="currentColor"/><path d="M14.5 6.5H20M4 12h5.5M14.5 17.5H19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-academy" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tips" viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 9h6M9 12h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 6v13.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18.5" cy="12" r="1.8" fill="currentColor"/></symbol>
 </svg>
 
@@ -132,7 +141,10 @@
 <script src="./js/data/formation.js"></script>
 <script src="./js/data/acteurs.js"></script>
 <script src="./js/data/defis.js"></script>
+<script src="./js/data/tips.js"></script>
+<script src="./js/data/guides.js"></script>
 <script src="./js/learn.js"></script>
+<script src="./js/academy.js"></script>
 <script src="./js/app.js"></script>
 <script src="./js/assistant.js"></script>
 </body>

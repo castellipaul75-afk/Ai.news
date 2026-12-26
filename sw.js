@@ -1,6 +1,6 @@
 // AI News Center — service worker (cache de l'interface, réseau d'abord)
-const CACHE = 'ainc-shell-v10';
-const SHELL = ['./', './index.html', './apropos.html', './css/app.css', './js/app.js', './js/learn.js', './js/assistant.js', './js/config.js', './js/data/glossaire.js', './js/data/histoire.js', './js/data/formation.js', './js/data/acteurs.js', './js/data/defis.js', './manifest.webmanifest', './fonts/bricolage-grotesque-latin-opsz-normal.woff2', './fonts/instrument-serif-latin-400-italic.woff2', './icons/logo-256.png', './icons/favicon-64.png', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'ainc-shell-v11';
+const SHELL = ['./', './index.html', './apropos.html', './css/app.css', './js/app.js', './js/learn.js', './js/assistant.js', './js/config.js', './js/data/glossaire.js', './js/data/histoire.js', './js/data/formation.js', './js/data/acteurs.js', './js/data/defis.js', './js/data/tips.js', './js/data/guides.js', './js/academy.js', './data/academy.json', './manifest.webmanifest', './fonts/bricolage-grotesque-latin-opsz-normal.woff2', './fonts/instrument-serif-latin-400-italic.woff2', './icons/logo-256.png', './icons/favicon-64.png', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

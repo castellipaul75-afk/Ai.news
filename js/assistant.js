@@ -39,7 +39,7 @@ const fmtDate = d => { const [y, m, j] = String(d).split('-'); return !m ? y : !
 
 /* ---------- liens vers le site ---------- */
 function href(kind, id){
-  const h = kind === 'article' ? `#a/${id}` : kind === 'histoire' ? `#histoire/${id}` : kind === 'module' ? `#formation/${id}` : kind === 'vue' ? `#${id}` : '';
+  const h = kind === 'article' ? `#a/${id}` : kind === 'histoire' ? `#histoire/${id}` : kind === 'module' ? `#formation/${id}` : kind === 'astuce' ? `#academy/tip/${id}` : kind === 'vue' ? `#${id}` : '';
   return IN_APP() ? h : ROOT + h;
 }
 function go(kind, id){
@@ -91,6 +91,7 @@ function search(q, max = 5){
   for (const e of H()) { let s = score(`${e.titre} ${e.texte}`, keys) * 1.2 + (yr && e.date.startsWith(yr) ? 4 : 0) + (e.cle ? .3 : 0); if (s >= 1.5) res.push({kind:'histoire', id:e.id, titre:e.titre, sous:fmtDate(e.date), s}); }
   for (const g of G()) { const s = score(`${g.terme} ${(g.alias || []).join(' ')}`, keys) * 1.6 + score(g.def, keys) * .4; if (s >= 1.5) res.push({kind:'terme', id:g.id, titre:g.terme, sous:'Glossaire', s}); }
   for (const m of MODS()) { const s = score(`${m.titre} ${m.lecons.map(l => l.titre).join(' ')}`, keys) * 1.3 + score(m.lecons.map(l => l.texte.join(' ')).join(' '), keys) * .25; if (s >= 1.8) res.push({kind:'module', id:m.id, titre:m.titre, sous:`Formation · ${m.niv.nom}`, s}); }
+  for (const t of (window.AINC_ACADEMY?.tips?.() || [])) { const s = score(`${t.titre} ${(t.outils || []).join(' ')}`, keys) * 1.4 + score(`${t.resume} ${(t.etapes || []).join(' ')}`, keys) * .45; if (s >= 1.8) res.push({kind:'astuce', id:t.id, titre:t.titre, sous:'Academy · AI Tip', s}); }
   for (const a of stories().slice(0, 160)) { const s = score(a.title, keys) * 1.3 + score((a.text || '').slice(0, 400), keys) * .35; if (s >= 2) res.push({kind:'article', id:a.id, titre:a.title, sous:`Actu · ${a.source}`, s}); }
   res.sort((a, b) => b.s - a.s);
   // un peu de variété : pas plus de 2 résultats du même genre en tête
@@ -107,6 +108,7 @@ const HELP = [
   {re:/filtr|trier|classer|important|majeur|theme/, t:"Dans Le fil, tu peux filtrer l'actualité par thème, par type (annonce officielle, analyse, guide), par importance (Majeur, Important, À suivre) et chercher un mot.", btn:[['vue','fil','Ouvrir Le fil']]},
   {re:/resume|recap express|fidele|abrege|source/, t:"Les récaps express reprennent mot pour mot les premières phrases de chaque article : rien n'est inventé ni reformulé. Le lien vers la source est toujours là.", btn:[['vue','recap','Voir le récap express']]},
   {re:/apprendre|debut|debutant|commencer|formation|niveau|cours|lecon|quiz|xp|progress|m entrainer|monter en competence|maitriser/, t:"L'onglet Formation te guide pas à pas : choisis ton niveau (Explorateur, Apprenti, Praticien, Architecte ou Expert), suis de petites leçons de quelques minutes, gagne de l'XP et valide chaque module avec un quiz. Pas sûr de ton niveau ? Un test de 6 questions te conseille.", btn:[['vue','formation','Ouvrir la formation'],['vue','formation/test','Faire le test de niveau']]},
+  {re:/\bacademy\b|ai tips|ai guides|ou (trouver|sont) (des |les )?(astuces|guides)|c est quoi (les )?(astuces|guides)/, t:"L'Academy rassemble plus de 50 astuces IA concrètes (prompts, automatisation, no-code, business, productivité, analyse…) et des guides pas à pas. Chaque astuce explique comment faire, pourquoi ça marche et ses limites, avec un prompt à copier. Une astuce est mise en avant chaque jour.", btn:[['vue','academy','Ouvrir l’Academy'],['vue','academy/tips','Toutes les astuces']]},
   {re:/chronolog|histoire|historique|calendrier|frise|evolution|depuis le debut|origine/, t:"La Chronologie retrace l'histoire de l'IA depuis 1943 : tu peux chercher par année, par période (« 1950-1970 »), par nom ou filtrer par thème et par type.", btn:[['vue','histoire','Ouvrir la chronologie']]},
   {re:/a propos|qui (a fait|es tu|est derriere)|comment (ca|tu) marche|fonctionne le site/, t:"AI News Center rassemble l'actualité IA d'une quinzaine de sources, la classe par thème et par importance, et propose une formation et une chronologie. Je suis son assistant : je réponds aux questions sur l'IA et sur le site.", btn:[['apropos','','Comment fonctionne le site']]},
 ];
@@ -316,14 +318,15 @@ async function llm(history, ctx, q){
   } finally { clearTimeout(to); }
 }
 function exists(kind, id){
-  return kind === 'terme' ? G().some(g => g.id === id) : kind === 'histoire' ? H().some(e => e.id === id) : kind === 'module' ? MODS().some(m => m.id === id) : kind === 'article' ? stories().some(a => a.id === id) : kind === 'vue' ? ['une','recap','fil','hebdo','favoris','mode','formation','histoire'].includes(id) : false;
+  return kind === 'terme' ? G().some(g => g.id === id) : kind === 'histoire' ? H().some(e => e.id === id) : kind === 'module' ? MODS().some(m => m.id === id) : kind === 'article' ? stories().some(a => a.id === id) : kind === 'astuce' ? (window.AINC_ACADEMY?.tips?.() || []).some(t => t.id === id) : kind === 'vue' ? ['une','recap','fil','hebdo','favoris','mode','formation','histoire','academy','academy/tips','academy/guides'].includes(id) : false;
 }
 function titleOf(kind, id){
   if (kind === 'terme') return G().find(g => g.id === id)?.terme;
   if (kind === 'histoire') return H().find(e => e.id === id)?.titre;
   if (kind === 'module') return MODS().find(m => m.id === id)?.titre;
   if (kind === 'article') return stories().find(a => a.id === id)?.title;
-  return {une:'À la une', recap:'Récap express', fil:'Le fil', hebdo:'Récap hebdo', favoris:'Favoris', mode:'Ton mode', formation:'Formation', histoire:'Chronologie'}[id];
+  if (kind === 'astuce') return (window.AINC_ACADEMY?.tips?.() || []).find(t => t.id === id)?.titre;
+  return {'academy':'Academy', 'academy/tips':'AI Tips', 'academy/guides':'AI Guides', une:'À la une', recap:'Récap express', fil:'Le fil', hebdo:'Récap hebdo', favoris:'Favoris', mode:'Ton mode', formation:'Formation', histoire:'Chronologie'}[id];
 }
 /* Transforme la réponse de l'IA : texte sûr + boutons pour les [[genre:id]] qui existent vraiment. */
 function fromLLM(text){
@@ -348,7 +351,7 @@ function md(t){
   return esc(t).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|\n)• /g, '$1<span class="bul">•</span> ').replace(/\n/g, '<br>');
 }
 function renderReply(r){
-  const ico = {article:'📰', histoire:'🕰️', module:'🎓', terme:'📖', vue:'➜', apropos:'ℹ️', histq:'🕰️', lien:'↗', filq:'🔎'};
+  const ico = {astuce:'💡', article:'📰', histoire:'🕰️', module:'🎓', terme:'📖', vue:'➜', apropos:'ℹ️', histq:'🕰️', lien:'↗', filq:'🔎'};
   let h = `<p>${md(r.text || '')}</p>`;
   if (r.res?.length) h += `<div class="as-res">${r.res.map(x => `<button class="as-hit" data-go="${x.kind}" data-id="${esc(x.id)}"><span class="as-ico" aria-hidden="true">${ico[x.kind]}</span><span><b>${esc(x.titre)}</b><small>${esc(x.sous || '')}</small></span></button>`).join('')}</div>`;
   if (r.btn?.length) h += `<div class="as-btns">${r.btn.map(([k, id, l]) => k === 'lien' ? `<a class="as-link" href="${esc(id)}" target="_blank" rel="noopener">${ico.lien} ${esc(l)}</a>` : `<button class="as-link" data-go="${k}" data-id="${esc(id)}">${ico[k] || '➜'} ${esc(l)}</button>`).join('')}</div>`;

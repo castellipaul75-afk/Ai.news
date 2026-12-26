@@ -296,6 +296,7 @@ function viewUne(){
     const rest = list.filter(s => !top.includes(s)).slice(0, 9);
     if (rest.length) html += `<div class="section-h"><h2>Aussi aujourd'hui</h2><p>la suite, au calme</p></div><div class="grid">${rest.map(s => card(s)).join('')}</div>`;
   }
+  html += window.AINC_ACADEMY?.teaser?.() || '';
   html += `<p class="note">${list.length < stories.length ? `Ton mode ${m.label} masque ${stories.length - list.length} sujets moins importants. <a href="#fil" style="text-decoration:underline">Tout voir dans le fil</a>.` : ''}</p>`;
   return html;
 }
@@ -361,9 +362,9 @@ function viewHebdo(){
 }
 
 function viewFavoris(){
-  const list = Object.values(favs).sort((a, b) => b.date - a.date);
-  if (!list.length) return emptyBox('Aucun favori', "Touche l'étoile d'un article pour le garder ici, même après l'actualisation.", '<a class="btn holo" href="#une">Voir la une</a>');
-  return `<div class="rows">${list.map(row).join('')}</div>`;
+  const list = Object.values(favs).sort((a, b) => b.date - a.date), acad = window.AINC_ACADEMY?.favSection?.() || '';
+  if (!list.length && !acad) return emptyBox('Aucun favori', "Touche l'étoile d'un article, d'une astuce ou d'un guide pour le garder ici, même après l'actualisation.", '<a class="btn holo" href="#une">Voir la une</a> <a class="btn" href="#academy">Ouvrir l\'Academy</a>');
+  return `${acad}${list.length ? `${acad ? '<div class="section-h"><h2>Articles</h2></div>' : ''}<div class="rows">${list.map(row).join('')}</div>` : ''}`;
 }
 
 function viewMode(){
@@ -428,7 +429,7 @@ async function aiSummary(id){
 
 /* ================= Navigation ================= */
 const TITLES = {une:'À la une', recap:'Récap express', fil:'Le fil', hebdo:'Récap hebdo', favoris:'Favoris', mode:'Ton mode'};
-const PLUS = ['recap', 'hebdo', 'favoris', 'mode'];       // vues rangées dans « Plus » sur mobile
+const PLUS = ['recap', 'hebdo', 'favoris', 'mode', 'histoire'];       // vues rangées dans « Plus » sur mobile
 let openId = null, pendingOpen = null;
 function route(){
   const [v, arg, sub] = location.hash.replace('#', '').split('/').map(decodeURIComponent);
@@ -440,7 +441,7 @@ function route(){
 function updateSide(){
   const r = route();
   $('#sideThemes').innerHTML = THEMES.map(t => `<a class="nav" data-theme-link="${t.id}" href="#theme/${t.id}" ${r.theme === t.id ? 'aria-current="page"' : ''}><span class="dot" style="background:${t.color}"></span>${t.label}<b class="count">${themeCount(t.id) || ''}</b></a>`).join('');
-  const nf = Object.keys(favs).length; $('#favCount').textContent = nf || '';
+  const nf = Object.keys(favs).length + (window.AINC_ACADEMY?.favCount?.() || 0); $('#favCount').textContent = nf || '';
   const xp = window.AINC_LEARN?.xp?.() || 0; $('#xpCount').textContent = xp ? `${xp} XP` : '';
 }
 function render(){
@@ -451,8 +452,9 @@ function render(){
   $('#viewTitle').textContent = X ? X.label : title; document.title = `${title} | AI News Center`;
   document.body.dataset.view = r.name;
   const navOn = r.theme ? 'fil' : r.name;
+  const navSub = r.name === 'academy' ? (/^tips?$/.test(r.arg || '') ? 'tips' : /^guides?$/.test(r.arg || '') ? 'guides' : '') : '';
   document.querySelectorAll('.nav[data-view],.tab').forEach(a => {
-    const on = a.dataset.view === navOn || (a.dataset.view === 'plus' && PLUS.includes(navOn));
+    const on = (a.dataset.view === navOn && (a.classList.contains('tab') || (a.dataset.sub || '') === navSub)) || (a.dataset.view === 'plus' && PLUS.includes(navOn));
     on && (!r.theme || a.classList.contains('tab')) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
   });
   updateSide();
@@ -467,7 +469,7 @@ function render(){
 }
 function plusSheet(){
   lastFocus = document.activeElement;
-  const items = [['recap','i-recap','Récap express',"L'essentiel du jour en quelques lignes"],['hebdo','i-hebdo','Récap hebdo','Les sujets qui ont compté cette semaine'],['favoris','i-star','Favoris','Les articles que tu as gardés'],['mode','i-mode','Ton mode','Adapter le site à ton humeur']];
+  const items = [['recap','i-recap','Récap express',"L'essentiel du jour en quelques lignes"],['hebdo','i-hebdo','Récap hebdo','Les sujets qui ont compté cette semaine'],['favoris','i-star','Favoris','Les articles que tu as gardés'],['mode','i-mode','Ton mode','Adapter le site à ton humeur'],['histoire','i-histoire','Chronologie',"Les grandes étapes de l'IA depuis 1943"],['academy/guides','i-guide','AI Guides','Des méthodes complètes, pas à pas']];
   $('#drawerPanel').innerHTML = `<div class="d-body sheet" style="padding-top:26px">
     <button class="d-close" data-close aria-label="Fermer"><svg><use href="#i-close"/></svg></button>
     <h2 id="dTitle">Plus</h2>
